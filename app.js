@@ -240,7 +240,7 @@ function rollingAverage(points, days) {
 
 // Range buttons above the chart; draw(from) redraws it for the chosen time frame. Each chart keeps
 // its own choice. Defaults (Mike, 2026-11-12): weight opens on All, lifting on the past month.
-const selectedRange = { lifting: '1M', weight: 'All' }
+const selectedRange = { lifting: '1M', weight: 'All', sax: '1M' }
 function renderRangeTabs(chart, firstDay, draw) {
   const container = document.getElementById('range-tabs')
   const today = startOfToday()
@@ -315,6 +315,7 @@ const LIFT_CLASS = { 0.25: 'lift-1', 0.5: 'lift-2', 0.75: 'lift-3', 1: 'lift-4' 
 const INJURY_DAYS = ['2026-07-12']
 
 const lifting = {
+  hasChart: true,
   load: () => fetchJSON('/api/lifting', {}),
   show(panel, shares, tab) {
     const today = startOfToday()
@@ -354,6 +355,51 @@ const lifting = {
   },
 }
 
+// ---- Sax ----
+
+// Practice is yes/no per day (one "Sax" Activities tag, Mike, 2026-12-01), so the tab starts on
+// the first day he logged it and the bars are all one height: the graph shows *when*, not how much.
+const sax = {
+  hasChart: true,
+  load: () => fetchJSON('/api/sax', []),
+  show(panel, days, tab) {
+    const today = startOfToday()
+    const practiced = new Set(days)
+    const countSince = n => days.filter(d => parseDate(d) > daysBefore(today, n)).length
+    setStat(panel, 'days', days.length)
+    setStat(panel, 'week', countSince(7))
+    setStat(panel, 'month', countSince(30))
+    if (!days.length) {
+      setStat(panel, 'since', 'no "Sax" days logged in Notion yet')
+      setStat(panel, 'last', '—')
+      document.getElementById('calendar').innerHTML = ''
+      document.getElementById('chart').innerHTML = ''
+      return
+    }
+    const first = parseDate(days[0])
+    const last = parseDate(days[days.length - 1])
+    setStat(panel, 'last', Math.round((today - last) / 864e5))
+    setStat(panel, 'since', `since ${shortDate(first)}`)
+
+    renderCalendar({
+      tab, start: first, markers: [first],
+      cellClass(dateStr, isToday) {
+        if (practiced.has(dateStr)) return 'clean'
+        return isToday ? null : 'rest'
+      },
+    })
+
+    const points = []
+    for (const d = new Date(first); d <= today; d.setDate(d.getDate() + 1)) {
+      points.push({ date: new Date(d), value: practiced.has(formatDate(d)) ? 1 : 0 })
+    }
+    renderRangeTabs('sax', first, from => renderChart({
+      points, from, kind: 'bar', yMin: 0, yMax: 1,
+      formatY: v => (v >= 1 ? 'practiced' : v > 0 ? '' : 'no'),
+    }))
+  },
+}
+
 // ---- Weight ----
 
 function signed(n) {
@@ -364,6 +410,7 @@ function signed(n) {
 
 const weight = {
   chartOnly: true,
+  hasChart: true,
   load: () => fetchJSON('/api/weight', []),
   show(panel, raw) {
     if (!raw.length) {
@@ -409,6 +456,7 @@ const TABS = {
     isBad: e => e.relapsed,
   }),
   lifting,
+  sax,
   weight,
 }
 // Page heading and browser-tab title per tab (Mike, 2026-11-16).
@@ -416,6 +464,7 @@ const TITLES = {
   gooning: 'stop gooning',
   internet: 'quitting the internet',
   lifting: 'lifting tracker',
+  sax: 'sax practice',
   weight: 'weight tracker',
 }
 // Each tab's data is fetched once, on first view; switching back redraws from the cache.
@@ -434,7 +483,7 @@ async function showTab() {
   }
   document.getElementById('calendar').hidden = Boolean(tracker.chartOnly)
   document.getElementById('events-legend').hidden = Boolean(tracker.chartOnly)
-  document.getElementById('chart-block').hidden = name !== 'lifting' && name !== 'weight'
+  document.getElementById('chart-block').hidden = !tracker.hasChart
   document.getElementById('chart-note').textContent = ''
 
   loads[name] ??= tracker.load()
