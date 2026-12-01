@@ -6,6 +6,9 @@ const GOONING_START = new Date(2026, 4, 6) // May 6, 2026
 const INTERNET_START = new Date(2026, 5, 30) // June 30, 2026 - stats count from here
 // Second internet start (Mike, 2026-11-12): marked on the calendar only; he didn't want separate stats.
 const INTERNET_RESTART = new Date(2026, 9, 22) // October 22, 2026 - first clean day after Oct 13-21
+// The day Mike set his social media goal (days-until-i-make-one-dollar-on-social-media's start,
+// and when its daily follower counts begin). Posting is tracked from here.
+const POSTING_START = new Date(2026, 6, 27) // July 27, 2026
 const LIFTING_START = new Date(2026, 5, 1) // June 1, 2026 - first "Lifting" tag in the Energy Tracker
 // Mike started logging partial workouts (1/4, 1/2, 3/4 Lifting) here; before it, every gym day
 // was plain "Lifting", so the bar graph starts here.
@@ -240,7 +243,7 @@ function rollingAverage(points, days) {
 
 // Range buttons above the chart; draw(from) redraws it for the chosen time frame. Each chart keeps
 // its own choice. Defaults (Mike, 2026-11-12): weight opens on All, lifting on the past month.
-const selectedRange = { lifting: '1M', weight: 'All', sax: '1M' }
+const selectedRange = { lifting: '1M', weight: 'All', sax: '1M', posting: 'All' }
 function renderRangeTabs(chart, firstDay, draw) {
   const container = document.getElementById('range-tabs')
   const today = startOfToday()
@@ -400,6 +403,62 @@ const sax = {
   },
 }
 
+// ---- Posting ----
+
+const PLATFORM_NAMES = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', youtube2: 'YouTube 2' }
+
+// Green on a day Mike posted at least one video on Instagram, red on a day he didn't: he's trying
+// to post every day (Mike, 2026-12-01). Today stays blank until he posts. The chart is his total
+// followers across every platform, from the daily counts the social media site collects.
+const posting = {
+  hasChart: true,
+  load: () => Promise.all([fetchJSON('/api/posts', {}), fetchJSON('/api/followers', [])]),
+  show(panel, [posted, followers], tab) {
+    const today = startOfToday()
+    const didPost = dateStr => Boolean(posted[dateStr])
+    const stats = streakStats(dateStr => !didPost(dateStr), POSTING_START)
+    // streakStats stops at yesterday because today is still pending; a post today extends it.
+    const postedToday = didPost(formatDate(today))
+    setStat(panel, 'current-streak', stats.current + (postedToday ? 1 : 0))
+    setStat(panel, 'posted', stats.clean + (postedToday ? 1 : 0))
+    setStat(panel, 'missed', stats.bad)
+
+    const latest = {}
+    const totals = {}
+    for (const row of followers) {
+      latest[row.platform] = row.count
+      totals[row.date] = (totals[row.date] ?? 0) + row.count
+    }
+    const total = Object.values(latest).reduce((a, b) => a + b, 0)
+    setStat(panel, 'followers', total || '—')
+    setStat(panel, 'since', `since ${shortDate(POSTING_START)} · ` +
+      Object.entries(latest).map(([p, n]) => `${PLATFORM_NAMES[p] ?? p} ${n}`).join(' · '))
+
+    renderCalendar({
+      tab, start: POSTING_START, markers: [POSTING_START],
+      cellClass(dateStr, isToday) {
+        if (didPost(dateStr)) return 'clean'
+        return isToday ? null : 'folded'
+      },
+    })
+
+    const points = Object.entries(totals).map(([date, value]) => ({ date: parseDate(date), value }))
+    if (!points.length) {
+      document.getElementById('chart').innerHTML = '<p class="loading">No follower counts found.</p>'
+      return
+    }
+    document.getElementById('chart-note').textContent = 'total followers across Instagram, TikTok and YouTube'
+    renderRangeTabs('posting', points[0].date, from => {
+      const values = points.filter(p => p.date >= from).map(p => p.value)
+      if (!values.length) values.push(total)
+      renderChart({
+        points, from, kind: 'line', yMin: Math.floor(Math.min(...values) - 2), yMax: Math.ceil(Math.max(...values) + 2),
+        formatY: v => `${Math.round(v)}`,
+      })
+    })
+  },
+}
+
 // ---- Weight ----
 
 function signed(n) {
@@ -457,6 +516,7 @@ const TABS = {
   }),
   lifting,
   sax,
+  posting,
   weight,
 }
 // Page heading and browser-tab title per tab (Mike, 2026-11-16).
@@ -465,6 +525,7 @@ const TITLES = {
   internet: 'quitting the internet',
   lifting: 'lifting tracker',
   sax: 'sax practice',
+  posting: 'posting every day',
   weight: 'weight tracker',
 }
 // Each tab's data is fetched once, on first view; switching back redraws from the cache.
