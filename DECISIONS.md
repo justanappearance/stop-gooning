@@ -221,3 +221,12 @@
 - Rule: before adding a route, count `api/*.js`. Put rarely-used handlers in `lib/` behind a
   dispatcher instead of adding a function.
 - Date: 2026-12-01
+
+## Posting calendar goes back to the first video
+- Decision: `renderCalendar` takes an optional `firstMonth` (default CALENDAR_START). The posting
+  tab passes the month of the first Instagram video (Feb 2025), so its calendar is longer than
+  the others, which still share May 2026.
+- Why: Mike, 2026-12-01, wanted the whole posting history. This relaxes the "calendar stays put
+  across tabs" rule for posting only. The rule stays for the other tabs because their starts
+  are close together.
+- Date: 2026-12-01
