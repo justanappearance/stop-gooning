@@ -208,3 +208,16 @@
 - Rejected: keeping the old site alive just for its cron. Why rejected: Mike wants it gone, and
   the code is small.
 - Date: 2026-12-01
+
+## Stay under Vercel Hobby's 12-function limit
+- Decision: the move above took `api/` to 16 functions and Vercel refused the deploy (Hobby
+  allows 12 per deployment). Now 11:
+  - The four OAuth steps live in `lib/connect/` behind one `api/connect.js`. A `vercel.json`
+    rewrite maps `/api/{instagram,tiktok}-{authorize,callback}` to it, so the registered redirect
+    URLs keep their paths.
+  - `api/posts.js` + `api/followers.js` became `api/posting.js`, one response for the tab.
+  - `api/keepalive.js` and its cron are gone: the sync crons and `api/collect.js` touch
+    Supabase every day already.
+- Rule: before adding a route, count `api/*.js`. Put rarely-used handlers in `lib/` behind a
+  dispatcher instead of adding a function.
+- Date: 2026-12-01

@@ -381,8 +381,8 @@ const PLATFORM_NAMES = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'You
 // every platform, from the daily counts /api/collect stores.
 const posting = {
   hasChart: true,
-  load: () => Promise.all([fetchJSON('/api/posts', {}), fetchJSON('/api/followers', [])]),
-  show(panel, [posted, followers], tab) {
+  load: () => fetchJSON('/api/posting', { posted: {}, followers: [] }),
+  show(panel, { posted, followers }, tab) {
     const today = startOfToday()
     const didPost = dateStr => Boolean(posted[dateStr])
     const stats = streakStats(dateStr => !didPost(dateStr), POSTING_START)

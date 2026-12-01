@@ -4,9 +4,23 @@
   "framework": null,
   "cleanUrls": true,
   "crons": [
-    { "path": "/api/keepalive", "schedule": "0 0 * * *" },
-    { "path": "/api/sync-notion", "schedule": "0 11 * * *" },
-    { "path": "/api/sync-internet", "schedule": "0 11 * * *" },
-    { "path": "/api/collect", "schedule": "0 13 * * *" }
+    {
+      "path": "/api/sync-notion",
+      "schedule": "0 11 * * *"
+    },
+    {
+      "path": "/api/sync-internet",
+      "schedule": "0 11 * * *"
+    },
+    {
+      "path": "/api/collect",
+      "schedule": "0 13 * * *"
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/:route(instagram-authorize|instagram-callback|tiktok-authorize|tiktok-callback)",
+      "destination": "/api/connect?route=:route"
+    }
   ]
 }
