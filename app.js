@@ -84,8 +84,10 @@ function eventTitle(e) {
 // ---- Calendar ----
 
 // cellClass(dateStr, isToday) returns the status class for a day on or after `start`, or null to
-// leave it blank. `markers` are the start dates drawn in blue.
-function renderCalendar({ tab, start, markers, cellClass }) {
+// leave it blank. `markers` are the start dates drawn in blue. Months begin at CALENDAR_START so
+// the calendar stays put when switching tabs; `firstMonth` overrides that for a tab whose history
+// goes further back (posting - Mike, 2026-12-01: show every video back to his first).
+function renderCalendar({ tab, start, markers, cellClass, firstMonth = CALENDAR_START }) {
   const container = document.getElementById('calendar')
   const today = startOfToday()
   const todayStr = formatDate(today)
@@ -93,7 +95,7 @@ function renderCalendar({ tab, start, markers, cellClass }) {
   const events = eventsFor(tab)
   container.innerHTML = ''
 
-  for (let first = new Date(CALENDAR_START.getFullYear(), CALENDAR_START.getMonth(), 1); first <= today;
+  for (let first = new Date(firstMonth.getFullYear(), firstMonth.getMonth(), 1); first <= today;
        first = new Date(first.getFullYear(), first.getMonth() + 1, 1)) {
     const monthEl = document.createElement('div')
     monthEl.className = 'month'
@@ -404,8 +406,10 @@ const posting = {
       Object.entries(latest).map(([p, n]) => `${PLATFORM_NAMES[p] ?? p} ${n}`).join(' · '))
 
     const startStr = formatDate(POSTING_START)
+    const firstPost = Object.keys(posted).sort()[0]
+    const historyStart = firstPost && parseDate(firstPost) < CALENDAR_START ? parseDate(firstPost) : CALENDAR_START
     renderCalendar({
-      tab, start: CALENDAR_START, markers: [POSTING_START],
+      tab, start: historyStart, firstMonth: historyStart, markers: [POSTING_START],
       cellClass(dateStr, isToday) {
         if (didPost(dateStr)) return 'clean'
         if (isToday) return null
