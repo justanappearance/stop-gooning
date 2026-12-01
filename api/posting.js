@@ -7,9 +7,9 @@ import { cacheForMinutes } from '../lib/notion.js'
 // posted: Mike's Instagram media list (he posts the same videos on TikTok, and Instagram is the
 // one he cares about - Mike, 2026-12-01). Only VIDEO counts: reels are VIDEO; photo posts aren't
 // what he's tracking. Days are Central time. The token is read from Supabase `platform_tokens`;
-// only api/collect.js refreshes it.
+// only days-until-i-make-one-dollar-on-social-media's /api/collect refreshes it.
 //
-// followers: the daily counts api/collect.js writes to `platform_stats` (rows like
+// followers: the daily counts that site's /api/collect writes to `platform_stats` (rows like
 // `instagram_posts` are post counts, not followers, and are left out).
 const FOLLOWER_PLATFORMS = ['instagram', 'tiktok', 'youtube', 'youtube2']
 

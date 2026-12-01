@@ -230,3 +230,14 @@
   across tabs" rule for posting only. The rule stays for the other tabs because their starts
   are close together.
 - Date: 2026-12-01
+
+## Collector move undone: the social media site stays up
+- Decision: removed `api/collect.js`, the OAuth routes and pages, and their libs and cron/rewrite
+  from this repo. days-until-i-make-one-dollar-on-social-media keeps collecting and refreshing
+  the tokens; this site only reads them, as before.
+- Why: Mike, 2026-12-01: recovering the 5 secret env vars (Vercel won't reveal Sensitive values)
+  wasn't worth it to him, and the old site costs nothing to leave running. Leaving the copy here
+  would have been a second TikTok refresher racing the first.
+- If revisited: commit 74aab7d plus the function-limit fix after it have the working move; the
+  env vars to recreate are listed in the entry above.
+- Date: 2026-12-01

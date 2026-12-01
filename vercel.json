@@ -11,16 +11,6 @@
     {
       "path": "/api/sync-internet",
       "schedule": "0 11 * * *"
-    },
-    {
-      "path": "/api/collect",
-      "schedule": "0 13 * * *"
-    }
-  ],
-  "rewrites": [
-    {
-      "source": "/api/:route(instagram-authorize|instagram-callback|tiktok-authorize|tiktok-callback)",
-      "destination": "/api/connect?route=:route"
     }
   ]
 }

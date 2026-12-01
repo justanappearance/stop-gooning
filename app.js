@@ -380,7 +380,7 @@ const PLATFORM_NAMES = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'You
 // Green on a day Mike posted at least one video on Instagram; from POSTING_START on, red on a day
 // he didn't, since he's trying to post every day (Mike, 2026-12-01). Before it, a day without a
 // post is plain gray. Today stays blank until he posts. The chart is his total followers across
-// every platform, from the daily counts /api/collect stores.
+// every platform, from the daily counts the social media site's /api/collect stores.
 const posting = {
   hasChart: true,
   load: () => fetchJSON('/api/posting', { posted: {}, followers: [] }),

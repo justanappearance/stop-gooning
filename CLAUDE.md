@@ -33,24 +33,17 @@ Deploys on push to `main`.
   database schema, not hard-coded).
 - `api/posting.js` - the posting tab's data: Instagram VIDEO posts per Central-time day (live from
   graph.instagram.com, token from Supabase `platform_tokens`) and follower counts from
-  `platform_stats`. `lib/supabase.js` is the read helper.
-- `api/collect.js` + `lib/{youtube,instagram,instagramToken,tiktok,tiktokToken,upsertStat}.js` -
-  daily follower and post counts for YouTube (2 channels), Instagram and TikTok, moved here from
-  the retired days-until-i-make-one-dollar-on-social-media site.
-- `api/connect.js` -> `lib/connect/*.js` - one-time Instagram/TikTok OAuth connect, reached via
-  vercel.json rewrites from `/api/{instagram,tiktok}-{authorize,callback}`; tokens go to
-  `platform_tokens`. `privacy.html`/`terms.html`/`tiktok*.txt` exist for the developer apps.
+  `platform_stats`, both maintained by the social media site. `lib/supabase.js` is the read helper.
 - `api/weight.js` - Notion "Weight" database: weight is the row title, date is the created time.
 - `api/log.js` + `admin.html`/`admin.js` - password-gated manual gooning log (`ADMIN_PASSWORD`).
   The internet one still lives at quitting-the-internet.vercel.app/admin.
 
 ## Known gotchas
-- Vercel Hobby allows 12 functions per deployment; `api/` has 11. Over the limit the deploy just
+- Vercel Hobby allows 12 functions per deployment; `api/` has 9. Over the limit the deploy just
   fails (the site keeps serving the previous one), so count before adding a route.
-- `api/collect.js` (daily cron) refreshes the Instagram and TikTok tokens in Supabase
-  `platform_tokens` and writes follower/post counts to `platform_stats`. Only one deployed project
-  may run it (TikTok refreshes every run; two refreshers race). Reconnecting a platform needs
-  `lib/redirectUris.js`'s URL listed in that platform's developer app.
+- The posting tab depends on days-until-i-make-one-dollar-on-social-media, which stays deployed:
+  its daily /api/collect refreshes the Instagram token and writes follower counts. Deleting that
+  project breaks the tab. Only one project may run that collector (TikTok refreshes daily).
 - Vercel Hobby crons run once a day at most, roughly on time. `GET /api/sync-notion` or
   `/api/sync-internet` forces a sync; `?dry=1` shows what it would write.
 - The Weight database's "Date" column is a Created time property, so a weigh-in entered late is
