@@ -141,3 +141,17 @@
 - Rejected: starting the bar graph on Nov 23 too. Why rejected: it would hide 11 days of real
   partial-workout data for no gain; the graph opens on 1M anyway.
 - Date: 2026-12-01
+
+## Sax tab: practice days from any Activities tag containing "sax"
+- Decision: a fifth tab, `#sax`, read live from the Energy Tracker like lifting (`api/sax.js`).
+  The API reads the Activities options from the database and uses every one with "sax" in its
+  name, instead of hard-coding the tag. Practice is yes/no per day: green on the calendar, equal
+  bars on the shared bar chart (1M default), starting on the first logged day (June 1, 2026).
+  Which tabs show the chart is now a `hasChart` flag on each tracker instead of a name check.
+- Why: Mike, 2026-12-01, wants to see on a graph when he practices. The tag name was told by voice
+  ("Sacs Sax") and there's no Notion token on his PC to check it, so matching by substring can't
+  come back silently empty.
+- Rejected: weekly practice counts as the graph. Why rejected: the shared chart draws daily
+  bars (UI consistency with lifting), and "when I practice" is per day; the calendar already shows
+  the pattern.
+- Date: 2026-12-01

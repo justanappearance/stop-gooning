@@ -395,7 +395,7 @@ const sax = {
     }
     renderRangeTabs('sax', first, from => renderChart({
       points, from, kind: 'bar', yMin: 0, yMax: 1,
-      formatY: v => (v >= 1 ? 'practiced' : v > 0 ? '' : 'no'),
+      formatY: v => (v >= 1 ? 'yes' : v > 0 ? '' : 'no'),
     }))
   },
 }
