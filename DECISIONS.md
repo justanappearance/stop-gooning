@@ -174,3 +174,9 @@
   Rejected: refreshing the token here too. Why rejected: two writers of one token can race and
   invalidate each other's copy.
 - Date: 2026-12-01
+
+## Lifting and sax: calendar only, bar graphs removed
+- Decision: removed the bar graphs under the lifting and sax calendars, and with them the chart's
+  bar mode and `PARTIAL_LIFTING_START`. Only weight and posting have a chart now (`hasChart`).
+- Why: Mike, 2026-12-01: the bars weren't telling him anything the calendar doesn't.
+- Date: 2026-12-01

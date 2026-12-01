@@ -162,7 +162,6 @@ h1 {
 .chart .grid { stroke: var(--border); stroke-width: 1; }
 .chart .axis { fill: var(--text-muted); font-size: 12px; }
 .chart .marker { stroke: var(--blue); stroke-width: 1.5; stroke-dasharray: 4 4; }
-.chart .bar { fill: var(--green); }
 .chart .line { fill: none; stroke: var(--green); stroke-width: 2; }
 .chart .point { fill: var(--green); }
 .chart .line.faint { stroke-opacity: 0.35; stroke-width: 1.5; }

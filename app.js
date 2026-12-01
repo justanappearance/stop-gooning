@@ -10,9 +10,6 @@ const INTERNET_RESTART = new Date(2026, 9, 22) // October 22, 2026 - first clean
 // and when its daily follower counts begin). Posting is tracked from here.
 const POSTING_START = new Date(2026, 6, 27) // July 27, 2026
 const LIFTING_START = new Date(2026, 5, 1) // June 1, 2026 - first "Lifting" tag in the Energy Tracker
-// Mike started logging partial workouts (1/4, 1/2, 3/4 Lifting) here; before it, every gym day
-// was plain "Lifting", so the bar graph starts here.
-const PARTIAL_LIFTING_START = new Date(2026, 10, 12) // November 12, 2026
 // Lifting stats count from here (Mike, 2026-12-01: a new start date).
 const LIFTING_RESTART = new Date(2026, 10, 23) // November 23, 2026
 // One calendar is shared by every day-by-day tab and stays put when switching tabs (Mike,
@@ -138,16 +135,16 @@ function renderCalendar({ tab, start, markers, cellClass }) {
 
 // ---- Chart ----
 
-// One SVG for both chart types, over [from, today]. points: [{ date: Date, value }]; `trend`
-// (same shape, optional) is drawn as a solid line over a line chart's faint day-to-day one.
+// One SVG line chart over [from, today]. points: [{ date: Date, value }]; `trend` (same shape,
+// optional) is drawn as a solid line over the faint day-to-day one. Bars were dropped with the
+// lifting and sax graphs (Mike, 2026-12-01).
 // `events` are shaded as bands and `injuries` (date strings) drawn as red lines; hovering names them.
-function renderChart({ points, from, kind, yMin, yMax, formatY, trend = [], events = [], injuries = [] }) {
+function renderChart({ points, from, yMin, yMax, formatY, trend = [], events = [], injuries = [] }) {
   const W = 900, H = 260, left = 44, right = 12, top = 12, bottom = 28
   const last = startOfToday()
   const span = Math.max(1, Math.round((last - from) / 864e5))
   const x = d => left + ((d - from) / 864e5 / span) * (W - left - right)
   const y = v => top + (1 - (v - yMin) / (yMax - yMin)) * (H - top - bottom)
-  const barWidth = Math.max(1.5, Math.min(24, (W - left - right) / (span + 1) - 1.5))
 
   const parts = []
   for (const tick of [yMin, (yMin + yMax) / 2, yMax]) {
@@ -176,20 +173,13 @@ function renderChart({ points, from, kind, yMin, yMax, formatY, trend = [], even
     parts.push(`<line class="injury-line" x1="${x(parseDate(day))}" x2="${x(parseDate(day))}" y1="${top}" y2="${H - bottom}"/>`)
   }
   const visible = points.filter(p => p.date >= from)
-  if (kind === 'bar') {
-    for (const p of visible) {
-      if (!p.value) continue
-      parts.push(`<rect class="bar" x="${x(p.date) - barWidth / 2}" y="${y(p.value)}" width="${barWidth}" height="${y(yMin) - y(p.value)}"/>`)
-    }
-  } else {
-    parts.push(`<polyline class="line${trend.length ? ' faint' : ''}" points="${visible.map(p => `${x(p.date)},${y(p.value)}`).join(' ')}"/>`)
-    const trendVisible = trend.filter(p => p.date >= from)
-    if (trendVisible.length) {
-      parts.push(`<polyline class="trend" points="${trendVisible.map(p => `${x(p.date)},${y(p.value)}`).join(' ')}"/>`)
-    }
-    for (const p of visible) {
-      parts.push(`<circle class="point" cx="${x(p.date)}" cy="${y(p.value)}" r="3"/>`)
-    }
+  parts.push(`<polyline class="line${trend.length ? ' faint' : ''}" points="${visible.map(p => `${x(p.date)},${y(p.value)}`).join(' ')}"/>`)
+  const trendVisible = trend.filter(p => p.date >= from)
+  if (trendVisible.length) {
+    parts.push(`<polyline class="trend" points="${trendVisible.map(p => `${x(p.date)},${y(p.value)}`).join(' ')}"/>`)
+  }
+  for (const p of visible) {
+    parts.push(`<circle class="point" cx="${x(p.date)}" cy="${y(p.value)}" r="3"/>`)
   }
   parts.push('<circle class="hover-dot" r="5" visibility="hidden"/><circle class="hover-dot trend-dot" r="5" visibility="hidden"/>')
   const chart = document.getElementById('chart')
@@ -242,8 +232,8 @@ function rollingAverage(points, days) {
 }
 
 // Range buttons above the chart; draw(from) redraws it for the chosen time frame. Each chart keeps
-// its own choice. Defaults (Mike, 2026-11-12): weight opens on All, lifting on the past month.
-const selectedRange = { lifting: '1M', weight: 'All', sax: '1M', posting: 'All' }
+// its own choice. Weight and posting open on All.
+const selectedRange = { weight: 'All', posting: 'All' }
 function renderRangeTabs(chart, firstDay, draw) {
   const container = document.getElementById('range-tabs')
   const today = startOfToday()
@@ -318,7 +308,6 @@ const LIFT_CLASS = { 0.25: 'lift-1', 0.5: 'lift-2', 0.75: 'lift-3', 1: 'lift-4' 
 const INJURY_DAYS = ['2026-07-12']
 
 const lifting = {
-  hasChart: true,
   load: () => fetchJSON('/api/lifting', {}),
   show(panel, shares, tab) {
     const today = startOfToday()
@@ -345,25 +334,14 @@ const lifting = {
         return isToday ? null : 'rest'
       },
     })
-
-    // Only from when partial workouts were first logged: before it every gym day was logged as a
-    // full workout, so the bars would say nothing (Mike, 2026-11-12).
-    const points = []
-    for (const d = new Date(PARTIAL_LIFTING_START); d <= today; d.setDate(d.getDate() + 1)) {
-      points.push({ date: new Date(d), value: shares[formatDate(d)] || 0 })
-    }
-    renderRangeTabs('lifting', PARTIAL_LIFTING_START, from => renderChart({
-      points, from, kind: 'bar', yMin: 0, yMax: 1, formatY: v => `${Math.round(v * 100)}%`,
-    }))
   },
 }
 
 // ---- Sax ----
 
-// Practice is yes/no per day (one "Sax" Activities tag, Mike, 2026-12-01), so the tab starts on
-// the first day he logged it and the bars are all one height: the graph shows *when*, not how much.
+// Practice is yes/no per day (one "Sax" Activities tag, Mike, 2026-12-01); the tab starts on the
+// first day he logged it. Calendar only - Mike found the bar graph under it added nothing.
 const sax = {
-  hasChart: true,
   load: () => fetchJSON('/api/sax', []),
   show(panel, days, tab) {
     const today = startOfToday()
@@ -376,7 +354,6 @@ const sax = {
       setStat(panel, 'since', 'no "Sax" days logged in Notion yet')
       setStat(panel, 'last', '—')
       document.getElementById('calendar').innerHTML = ''
-      document.getElementById('chart').innerHTML = ''
       return
     }
     const first = parseDate(days[0])
@@ -391,15 +368,6 @@ const sax = {
         return isToday ? null : 'rest'
       },
     })
-
-    const points = []
-    for (const d = new Date(first); d <= today; d.setDate(d.getDate() + 1)) {
-      points.push({ date: new Date(d), value: practiced.has(formatDate(d)) ? 1 : 0 })
-    }
-    renderRangeTabs('sax', first, from => renderChart({
-      points, from, kind: 'bar', yMin: 0, yMax: 1,
-      formatY: v => (v >= 1 ? 'yes' : v > 0 ? '' : 'no'),
-    }))
   },
 }
 
@@ -452,7 +420,7 @@ const posting = {
       const values = points.filter(p => p.date >= from).map(p => p.value)
       if (!values.length) values.push(total)
       renderChart({
-        points, from, kind: 'line', yMin: Math.floor(Math.min(...values) - 2), yMax: Math.ceil(Math.max(...values) + 2),
+        points, from, yMin: Math.floor(Math.min(...values) - 2), yMax: Math.ceil(Math.max(...values) + 2),
         formatY: v => `${Math.round(v)}`,
       })
     })
@@ -495,7 +463,7 @@ const weight = {
       const values = points.filter(p => p.date >= from).map(p => p.value)
       if (!values.length) values.push(latest.value)
       renderChart({
-        points, from, kind: 'line', trend, events: eventsFor('weight'), injuries: INJURY_DAYS,
+        points, from, trend, events: eventsFor('weight'), injuries: INJURY_DAYS,
         yMin: Math.floor(Math.min(...values) - 1), yMax: Math.ceil(Math.max(...values) + 1),
         formatY: v => `${Number(v.toFixed(1))}`,
       })

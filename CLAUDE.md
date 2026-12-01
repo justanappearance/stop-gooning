@@ -10,7 +10,7 @@ it comes from what he logs in Notion; the page is public.
 Static `index.html`/`app.js`/`style.css` plus Vercel serverless functions in `api/`. Tabs are
 `#gooning`, `#internet`, `#lifting`, `#sax`, `#posting`, `#weight`; each fetches its data the first time it's shown.
 One calendar (from May 2026) stays in place across gooning/internet/lifting and only its colors
-change; weight shows just its chart. Lifting and weight share one chart with 1M/3M/1Y/All buttons.
+change; weight shows just its chart. Weight and posting share one line chart with All/1M/3M/1Y buttons; lifting and sax are calendar only.
 `EVENTS` in `app.js` marks trips (dates from Mike's footage\personal folders) and the July lifting
 injury with colored dots and legend entries.
 - Gooning and internet are stored in Supabase (REST, no client library), in the project shared with
@@ -48,6 +48,6 @@ Deploys on push to `main`.
 - The Weight database's "Date" column is a Created time property, so a weigh-in entered late is
   dated the day it was entered.
 - Before 2026-11-12 Mike only had the plain "Lifting" tag, so those days count as full workouts.
-  Lifting stats count from 2026-11-23 (`LIFTING_RESTART`); the bar graph from Nov 12.
+  Lifting stats count from 2026-11-23 (`LIFTING_RESTART`).
 - Notion rows without a Date are skipped, not guessed.
 - quitting-the-internet.vercel.app/ redirects here (`#internet`); its repo still owns that /admin.
