@@ -1,14 +1,14 @@
 # stop-gooning
 
 ## What it does
-Mike's combined tracker site (stop-gooning.vercel.app) with five tabs: gooning (since May 6, 2026),
+Mike's combined tracker site (stop-gooning.vercel.app) with six tabs: gooning (since May 6, 2026),
 internet (since June 30, 2026), lifting (how much of his workout he did each day), sax (days he
-practiced saxophone) and weight. All of
+practiced saxophone), posting (days he posted a video on Instagram, plus total followers) and weight. All of
 it comes from what he logs in Notion; the page is public.
 
 ## Architecture
 Static `index.html`/`app.js`/`style.css` plus Vercel serverless functions in `api/`. Tabs are
-`#gooning`, `#internet`, `#lifting`, `#sax`, `#weight`; each fetches its data the first time it's shown.
+`#gooning`, `#internet`, `#lifting`, `#sax`, `#posting`, `#weight`; each fetches its data the first time it's shown.
 One calendar (from May 2026) stays in place across gooning/internet/lifting and only its colors
 change; weight shows just its chart. Lifting and weight share one chart with 1M/3M/1Y/All buttons.
 `EVENTS` in `app.js` marks trips (dates from Mike's footage\personal folders) and the July lifting
@@ -31,12 +31,18 @@ Deploys on push to `main`.
 - `api/lifting.js` - Energy Tracker Activities: Lifting = 1, 3/4 Lifting, 1/2 Lifting, 1/4 Lifting.
 - `api/sax.js` - days with any Energy Tracker Activities tag containing "sax" (names read from the
   database schema, not hard-coded).
+- `api/posts.js` - Instagram VIDEO posts per Central-time day, live from graph.instagram.com, using
+  the token the social media site keeps in Supabase `platform_tokens` (that site refreshes it).
+- `api/followers.js` - follower counts from Supabase `platform_stats` (written by the social media
+  site's daily cron). `lib/supabase.js` is the read helper.
 - `api/weight.js` - Notion "Weight" database: weight is the row title, date is the created time.
 - `api/log.js` + `admin.html`/`admin.js` - password-gated manual gooning log (`ADMIN_PASSWORD`).
   The internet one still lives at quitting-the-internet.vercel.app/admin.
 - `api/keepalive.js` - daily ping so Supabase's free tier doesn't pause.
 
 ## Known gotchas
+- The posting tab depends on days-until-i-make-one-dollar-on-social-media: its daily /api/collect
+  refreshes the Instagram token and writes follower counts. Retiring that site's cron breaks the tab.
 - Vercel Hobby crons run once a day at most, roughly on time. `GET /api/sync-notion` or
   `/api/sync-internet` forces a sync; `?dry=1` shows what it would write.
 - The Weight database's "Date" column is a Created time property, so a weigh-in entered late is

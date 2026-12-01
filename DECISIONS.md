@@ -155,3 +155,22 @@
   bars (UI consistency with lifting), and "when I practice" is per day; the calendar already shows
   the pattern.
 - Date: 2026-12-01
+
+## Posting tab: Instagram video days (green/red) and total followers
+- Decision: a `#posting` tab. `api/posts.js` lists Mike's Instagram media live
+  (`graph.instagram.com/me/media`) and counts VIDEO items per Central-time day: green if he posted,
+  red if not, from 2026-07-27 (the day he set the social media goal; follower counts start then
+  too). `api/followers.js` reads the daily follower counts from the shared Supabase
+  `platform_stats` table; the chart is their total across Instagram, TikTok and both YouTube
+  channels. Stats reuse `streakStats` (streak, days posted, days missed).
+- Both read data owned by days-until-i-make-one-dollar-on-social-media: the Instagram token in
+  `platform_tokens`, which that project's daily `/api/collect` refreshes, and the follower rows it
+  writes. This site only reads them, so that site's cron must keep running.
+- Why: Mike, 2026-12-01: posting every day is the goal; the old site's elapsed-day counter wasn't
+  telling him anything. Instagram because he posts the same videos on TikTok and Instagram matters
+  most to him, and its media list has real timestamps under the scope already granted (TikTok's
+  would need the never-granted `video.list` scope).
+- Rejected: an Energy Tracker "Posted" tag. Why rejected: he doesn't log it, and Instagram knows.
+  Rejected: refreshing the token here too. Why rejected: two writers of one token can race and
+  invalidate each other's copy.
+- Date: 2026-12-01
