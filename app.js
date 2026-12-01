@@ -6,9 +6,9 @@ const GOONING_START = new Date(2026, 4, 6) // May 6, 2026
 const INTERNET_START = new Date(2026, 5, 30) // June 30, 2026 - stats count from here
 // Second internet start (Mike, 2026-11-12): marked on the calendar only; he didn't want separate stats.
 const INTERNET_RESTART = new Date(2026, 9, 22) // October 22, 2026 - first clean day after Oct 13-21
-// The day Mike set his social media goal (days-until-i-make-one-dollar-on-social-media's start,
-// and when its daily follower counts begin). Posting is tracked from here.
-const POSTING_START = new Date(2026, 6, 27) // July 27, 2026
+// When Mike set out to post a video every day (Mike, 2026-12-01). Posting stats count from here;
+// earlier posts still show green on the calendar, but a day without one isn't a miss.
+const POSTING_START = new Date(2026, 10, 24) // November 24, 2026
 const LIFTING_START = new Date(2026, 5, 1) // June 1, 2026 - first "Lifting" tag in the Energy Tracker
 // Lifting stats count from here (Mike, 2026-12-01: a new start date).
 const LIFTING_RESTART = new Date(2026, 10, 23) // November 23, 2026
@@ -375,9 +375,10 @@ const sax = {
 
 const PLATFORM_NAMES = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', youtube2: 'YouTube 2' }
 
-// Green on a day Mike posted at least one video on Instagram, red on a day he didn't: he's trying
-// to post every day (Mike, 2026-12-01). Today stays blank until he posts. The chart is his total
-// followers across every platform, from the daily counts the social media site collects.
+// Green on a day Mike posted at least one video on Instagram; from POSTING_START on, red on a day
+// he didn't, since he's trying to post every day (Mike, 2026-12-01). Before it, a day without a
+// post is plain gray. Today stays blank until he posts. The chart is his total followers across
+// every platform, from the daily counts /api/collect stores.
 const posting = {
   hasChart: true,
   load: () => Promise.all([fetchJSON('/api/posts', {}), fetchJSON('/api/followers', [])]),
@@ -402,11 +403,13 @@ const posting = {
     setStat(panel, 'since', `since ${shortDate(POSTING_START)} · ` +
       Object.entries(latest).map(([p, n]) => `${PLATFORM_NAMES[p] ?? p} ${n}`).join(' · '))
 
+    const startStr = formatDate(POSTING_START)
     renderCalendar({
-      tab, start: POSTING_START, markers: [POSTING_START],
+      tab, start: CALENDAR_START, markers: [POSTING_START],
       cellClass(dateStr, isToday) {
         if (didPost(dateStr)) return 'clean'
-        return isToday ? null : 'folded'
+        if (isToday) return null
+        return dateStr < startStr ? 'rest' : 'folded'
       },
     })
 
