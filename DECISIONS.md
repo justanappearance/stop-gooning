@@ -180,3 +180,31 @@
   bar mode and `PARTIAL_LIFTING_START`. Only weight and posting have a chart now (`hasChart`).
 - Why: Mike, 2026-12-01: the bars weren't telling him anything the calendar doesn't.
 - Date: 2026-12-01
+
+## Posting stats start Nov 24; older posts still shown
+- Decision: `POSTING_START` is 2026-11-24. Stats (streak, days posted, days missed) count from
+  there. The calendar shows every post since the calendar's start in green; before Nov 24 a day
+  without a post is gray, not red.
+- Why: Mike, 2026-12-01: Nov 24 is when he set out to post every day, but he wants the older
+  posts visible. The first version used July 27 only because that's when the social media
+  site's follower counts began.
+- Date: 2026-12-01
+
+## Follower collection and Instagram/TikTok logins moved here from the social media site
+- Decision: `api/collect.js` (daily cron, 13:00 UTC), `lib/{youtube,instagram,instagramToken,
+  tiktok,tiktokToken,upsertStat}.js` and the four OAuth routes were copied from
+  days-until-i-make-one-dollar-on-social-media unchanged, so Mike can delete that site. The OAuth
+  redirect URLs are now constants in `lib/redirectUris.js` instead of env vars. privacy.html,
+  terms.html and the TikTok verification file came along because the developer apps link to them.
+- Tokens live in Supabase `platform_tokens`, so nothing had to be reconnected. Reconnecting later
+  (only if a token is revoked) needs the new redirect URLs added in the Meta and TikTok developer
+  apps first.
+- Env vars this needs, copied by hand from the old project: YOUTUBE_API_KEY,
+  YOUTUBE_CHANNEL_HANDLE, YOUTUBE_CHANNEL_HANDLE_2, TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET,
+  INSTAGRAM_APP_ID, INSTAGRAM_APP_SECRET.
+- Only one project may run the collector: TikTok's access token lasts ~24h, so every run
+  refreshes it, and two projects refreshing with the same refresh token can race.
+- Why: Mike, 2026-12-01: everything he tracks lives on this site now.
+- Rejected: keeping the old site alive just for its cron. Why rejected: Mike wants it gone, and
+  the code is small.
+- Date: 2026-12-01

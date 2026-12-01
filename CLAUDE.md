@@ -32,17 +32,24 @@ Deploys on push to `main`.
 - `api/sax.js` - days with any Energy Tracker Activities tag containing "sax" (names read from the
   database schema, not hard-coded).
 - `api/posts.js` - Instagram VIDEO posts per Central-time day, live from graph.instagram.com, using
-  the token the social media site keeps in Supabase `platform_tokens` (that site refreshes it).
-- `api/followers.js` - follower counts from Supabase `platform_stats` (written by the social media
-  site's daily cron). `lib/supabase.js` is the read helper.
+  the token in Supabase `platform_tokens` (`api/collect.js` refreshes it).
+- `api/followers.js` - follower counts from Supabase `platform_stats` (written by
+  `api/collect.js`). `lib/supabase.js` is the read helper.
+- `api/collect.js` + `lib/{youtube,instagram,instagramToken,tiktok,tiktokToken,upsertStat}.js` -
+  daily follower and post counts for YouTube (2 channels), Instagram and TikTok, moved here from
+  the retired days-until-i-make-one-dollar-on-social-media site.
+- `api/{instagram,tiktok}-{authorize,callback}.js` - one-time OAuth connect; tokens go to
+  `platform_tokens`. `privacy.html`/`terms.html`/`tiktok*.txt` exist for the developer apps.
 - `api/weight.js` - Notion "Weight" database: weight is the row title, date is the created time.
 - `api/log.js` + `admin.html`/`admin.js` - password-gated manual gooning log (`ADMIN_PASSWORD`).
   The internet one still lives at quitting-the-internet.vercel.app/admin.
 - `api/keepalive.js` - daily ping so Supabase's free tier doesn't pause.
 
 ## Known gotchas
-- The posting tab depends on days-until-i-make-one-dollar-on-social-media: its daily /api/collect
-  refreshes the Instagram token and writes follower counts. Retiring that site's cron breaks the tab.
+- `api/collect.js` (daily cron) refreshes the Instagram and TikTok tokens in Supabase
+  `platform_tokens` and writes follower/post counts to `platform_stats`. Only one deployed project
+  may run it (TikTok refreshes every run; two refreshers race). Reconnecting a platform needs
+  `lib/redirectUris.js`'s URL listed in that platform's developer app.
 - Vercel Hobby crons run once a day at most, roughly on time. `GET /api/sync-notion` or
   `/api/sync-internet` forces a sync; `?dry=1` shows what it would write.
 - The Weight database's "Date" column is a Created time property, so a weigh-in entered late is
