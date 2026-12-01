@@ -8,8 +8,10 @@ const INTERNET_START = new Date(2026, 5, 30) // June 30, 2026 - stats count from
 const INTERNET_RESTART = new Date(2026, 9, 22) // October 22, 2026 - first clean day after Oct 13-21
 const LIFTING_START = new Date(2026, 5, 1) // June 1, 2026 - first "Lifting" tag in the Energy Tracker
 // Mike started logging partial workouts (1/4, 1/2, 3/4 Lifting) here; before it, every gym day
-// was plain "Lifting". Lifting stats and the bar graph count from here.
-const LIFTING_RESTART = new Date(2026, 10, 12) // November 12, 2026
+// was plain "Lifting", so the bar graph starts here.
+const PARTIAL_LIFTING_START = new Date(2026, 10, 12) // November 12, 2026
+// Lifting stats count from here (Mike, 2026-12-01: a new start date).
+const LIFTING_RESTART = new Date(2026, 10, 23) // November 23, 2026
 // One calendar is shared by every day-by-day tab and stays put when switching tabs (Mike,
 // 2026-11-12), so it spans from the earliest tracker's start; days before a tab's own start are blank.
 const CALENDAR_START = GOONING_START
@@ -340,13 +342,13 @@ const lifting = {
       },
     })
 
-    // Only from the second start: before it every gym day was logged as a full workout, so
-    // the bars would say nothing (Mike, 2026-11-12).
+    // Only from when partial workouts were first logged: before it every gym day was logged as a
+    // full workout, so the bars would say nothing (Mike, 2026-11-12).
     const points = []
-    for (const d = new Date(LIFTING_RESTART); d <= today; d.setDate(d.getDate() + 1)) {
+    for (const d = new Date(PARTIAL_LIFTING_START); d <= today; d.setDate(d.getDate() + 1)) {
       points.push({ date: new Date(d), value: shares[formatDate(d)] || 0 })
     }
-    renderRangeTabs('lifting', LIFTING_RESTART, from => renderChart({
+    renderRangeTabs('lifting', PARTIAL_LIFTING_START, from => renderChart({
       points, from, kind: 'bar', yMin: 0, yMax: 1, formatY: v => `${Math.round(v * 100)}%`,
     }))
   },

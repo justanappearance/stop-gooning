@@ -132,3 +132,12 @@
   predates the calendars, so it only shows on the weight graph.
 - Why: Mike, 2026-11-12: wanted the trips and the injury visible against his weight.
 - Date: 2026-11-12
+
+## Lifting stats restart on Nov 23
+- Decision: lifting stats ("since", workouts, gym days, average) and the blue start marker now count
+  from 2026-11-23. The bar graph still starts Nov 12 (`PARTIAL_LIFTING_START`), when partial
+  workouts were first logged, since those days carry real data.
+- Why: Mike, 2026-12-01, asked for a new lifting start date on Nov 23.
+- Rejected: starting the bar graph on Nov 23 too. Why rejected: it would hide 11 days of real
+  partial-workout data for no gain; the graph opens on 1M anyway.
+- Date: 2026-12-01

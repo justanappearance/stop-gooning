@@ -39,5 +39,6 @@ Deploys on push to `main`.
 - The Weight database's "Date" column is a Created time property, so a weigh-in entered late is
   dated the day it was entered.
 - Before 2026-11-12 Mike only had the plain "Lifting" tag, so those days count as full workouts.
+  Lifting stats count from 2026-11-23 (`LIFTING_RESTART`); the bar graph from Nov 12.
 - Notion rows without a Date are skipped, not guessed.
 - quitting-the-internet.vercel.app/ redirects here (`#internet`); its repo still owns that /admin.
