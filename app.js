@@ -234,8 +234,8 @@ function rollingAverage(points, days) {
 }
 
 // Range buttons above the chart; draw(from) redraws it for the chosen time frame. Each chart keeps
-// its own choice. Weight and posting open on All.
-const selectedRange = { weight: 'All', posting: 'All' }
+// its own choice. Weight opens on All.
+const selectedRange = { weight: 'All' }
 function renderRangeTabs(chart, firstDay, draw) {
   const container = document.getElementById('range-tabs')
   const today = startOfToday()
@@ -382,7 +382,6 @@ const PLATFORM_NAMES = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'You
 // post is plain gray. Today stays blank until he posts. The chart is his total followers across
 // every platform, from the daily counts the social media site's /api/collect stores.
 const posting = {
-  hasChart: true,
   fullHistory: false,
   load: () => fetchJSON('/api/posting', { posted: {}, followers: [] }),
   show(panel, { posted, followers }, tab) {
@@ -396,11 +395,7 @@ const posting = {
     setStat(panel, 'missed', stats.bad)
 
     const latest = {}
-    const totals = {}
-    for (const row of followers) {
-      latest[row.platform] = row.count
-      totals[row.date] = (totals[row.date] ?? 0) + row.count
-    }
+    for (const row of followers) latest[row.platform] = row.count
     const total = Object.values(latest).reduce((a, b) => a + b, 0)
     setStat(panel, 'followers', total || '—')
     setStat(panel, 'since', `since ${shortDate(POSTING_START)} · ` +
@@ -428,21 +423,66 @@ const posting = {
       },
     })
 
-    const points = Object.entries(totals).map(([date, value]) => ({ date: parseDate(date), value }))
-    if (!points.length) {
-      document.getElementById('chart').innerHTML = '<p class="loading">No follower counts found.</p>'
-      return
-    }
-    document.getElementById('chart-note').textContent = 'total followers across Instagram, TikTok and YouTube'
-    renderRangeTabs('posting', points[0].date, from => {
-      const values = points.filter(p => p.date >= from).map(p => p.value)
-      if (!values.length) values.push(total)
-      renderChart({
-        points, from, yMin: Math.floor(Math.min(...values) - 2), yMax: Math.ceil(Math.max(...values) + 2),
-        formatY: v => `${Math.round(v)}`,
-      })
-    })
+    renderFollowerChart(followers)
   },
+}
+
+// Sub/follower count per platform, copied from the days-until-i-make-one-dollar-on-social-media
+// site's growth chart (same Chart.js setup, colors, dashed YouTube total) because Mike wanted it to
+// look the same (2026-12-01). This is the one chart not drawn by renderChart: it needs several
+// series and a legend, which the shared SVG renderer doesn't do.
+const FOLLOWER_SERIES = [
+  { key: 'youtube', label: 'YouTube (Main)', color: '#ef4444' },
+  { key: 'youtube2', label: 'YouTube (2nd Channel)', color: '#f97316' },
+  { key: 'instagram', label: 'Instagram', color: '#eab308' },
+  { key: 'tiktok', label: 'TikTok', color: '#38bdf8' },
+]
+
+function renderFollowerChart(followers) {
+  const canvas = document.getElementById('followers-chart')
+  if (typeof Chart === 'undefined' || !followers.length) return
+  const byPlatform = {}
+  for (const row of followers) (byPlatform[row.platform] ??= {})[row.date] = row.count
+  const dates = [...new Set(followers.map(r => r.date))].sort()
+  const line = (label, color, data, extra = {}) => ({
+    label, data, borderColor: color, backgroundColor: color,
+    spanGaps: true, tension: 0.2, pointRadius: 2, pointHitRadius: 15, ...extra,
+  })
+  const datasets = FOLLOWER_SERIES.filter(s => byPlatform[s.key])
+    .map(s => line(s.label, s.color, dates.map(d => byPlatform[s.key][d] ?? null)))
+  if (byPlatform.youtube || byPlatform.youtube2) {
+    const main = byPlatform.youtube ?? {}, second = byPlatform.youtube2 ?? {}
+    datasets.push(line('YouTube (Total)', '#a855f7', dates.map(d =>
+      d in main || d in second ? (main[d] ?? 0) + (second[d] ?? 0) : null), { borderDash: [5, 5] }))
+  }
+  Chart.getChart(canvas)?.destroy() // switching tabs back redraws into the same canvas
+  new Chart(canvas, {
+    type: 'line',
+    data: { labels: dates, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        title: {
+          display: true, text: 'Sub / Follower Count', align: 'center', color: '#f8fafc',
+          font: { size: 15, weight: '600' }, padding: { bottom: 16 },
+        },
+        legend: {
+          position: 'bottom', align: 'center',
+          labels: { color: '#f8fafc', boxWidth: 12, boxHeight: 12, padding: 16 },
+        },
+        tooltip: {
+          backgroundColor: '#1e293b', titleColor: '#f8fafc', bodyColor: '#f8fafc',
+          borderColor: '#334155', borderWidth: 1, cornerRadius: 8, padding: 10, boxPadding: 4,
+          displayColors: true,
+        },
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#94a3b8', maxTicksLimit: 8 } },
+        y: { grid: { color: '#334155' }, ticks: { color: '#94a3b8' } },
+      },
+    },
+  })
 }
 
 // ---- Weight ----
@@ -531,6 +571,7 @@ async function showTab() {
   document.getElementById('calendar').hidden = Boolean(tracker.chartOnly)
   document.getElementById('events-legend').hidden = Boolean(tracker.chartOnly)
   document.getElementById('chart-block').hidden = !tracker.hasChart
+  document.getElementById('followers-block').hidden = name !== 'posting'
   document.getElementById('chart-note').textContent = ''
 
   loads[name] ??= tracker.load()

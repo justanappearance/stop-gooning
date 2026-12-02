@@ -155,6 +155,16 @@ h1 {
 }
 
 /* Charts */
+/* The posting tab's follower chart (Chart.js), sized like the old social media site's. */
+.chart-wrap {
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 1.25rem 1.5rem;
+  height: 320px;
+  margin-bottom: 1.5rem;
+}
+.chart-wrap[hidden] { display: none; }
+
 .chart {
   background: var(--surface);
   border-radius: 12px;
