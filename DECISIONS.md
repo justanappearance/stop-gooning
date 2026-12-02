@@ -251,3 +251,16 @@
   match the other tabs and keep the history one click away.
 - Also: the sax tab's title is now "sax practice tracker" (Mike's wording).
 - Date: 2026-12-01
+
+## Posting tab: per-platform follower chart in Chart.js, like the old social media site
+- Decision: the posting tab's chart is the old site's "Sub / Follower Count" graph copied
+  as-is: Chart.js 4.4.7 from jsDelivr, one line each for YouTube main, the 2nd channel,
+  Instagram and TikTok, plus a dashed YouTube total, with the same colors, title, legend and
+  tooltip. It replaces the single total-followers line, and posting no longer uses the range
+  buttons.
+- Why: Mike, 2026-12-01: tracking each platform separately is useful, and he wanted it to look
+  the same as before.
+- Exception to the shared renderChart: that SVG renderer draws one series without a legend.
+  Teaching it multi-series plus a legend would mean rebuilding Chart.js badly, and Mike asked for
+  the old look specifically. Weight keeps renderChart.
+- Date: 2026-12-01

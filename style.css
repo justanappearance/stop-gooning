@@ -161,7 +161,7 @@ h1 {
   border-radius: 12px;
   padding: 1.25rem 1.5rem;
   height: 320px;
-  margin-bottom: 1.5rem;
+  margin: 1.5rem 0;
 }
 .chart-wrap[hidden] { display: none; }
 
