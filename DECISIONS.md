@@ -271,3 +271,9 @@
 - Why: Mike, 2026-12-01: "all time" only went back to June 1, not his whole life, so it wasn't a
   meaningful number.
 - Date: 2026-12-01
+
+## Sax: only "days practiced"
+- Decision: the sax tab shows one stat, days practiced. The last-7-days, last-30-days and
+  days-since-last-practice tiles and the "since Jun 1" note are gone.
+- Why: Mike, 2026-12-01: the others are unnecessary.
+- Date: 2026-12-01

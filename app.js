@@ -346,23 +346,16 @@ const lifting = {
 // first day he logged it. Calendar only - Mike found the bar graph under it added nothing.
 const sax = {
   load: () => fetchJSON('/api/sax', []),
+  // Just one number: days practiced (Mike, 2026-12-01: last 7/30 days and days-since-last were
+  // unnecessary).
   show(panel, days, tab) {
-    const today = startOfToday()
     const practiced = new Set(days)
-    const countSince = n => days.filter(d => parseDate(d) > daysBefore(today, n)).length
     setStat(panel, 'days', days.length)
-    setStat(panel, 'week', countSince(7))
-    setStat(panel, 'month', countSince(30))
     if (!days.length) {
-      setStat(panel, 'since', 'no "Sax" days logged in Notion yet')
-      setStat(panel, 'last', '—')
       document.getElementById('calendar').innerHTML = ''
       return
     }
     const first = parseDate(days[0])
-    const last = parseDate(days[days.length - 1])
-    setStat(panel, 'last', Math.round((today - last) / 864e5))
-    setStat(panel, 'since', `since ${shortDate(first)}`)
 
     renderCalendar({
       tab, start: first, markers: [first],
