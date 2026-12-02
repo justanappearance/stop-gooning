@@ -324,9 +324,10 @@ const lifting = {
     setStat(panel, 'workouts', Number(workouts.toFixed(2)))
     setStat(panel, 'gym-days', gymDays)
     setStat(panel, 'average', gymDays ? `${Math.round((workouts / gymDays) * 100)}%` : '—')
-    setStat(panel, 'all-time', Object.keys(shares).length)
     const dayNumber = Math.round((today - LIFTING_RESTART) / 864e5) + 1
-    setStat(panel, 'since', `since ${shortDate(LIFTING_RESTART)} (day ${dayNumber}) · all time since ${shortDate(LIFTING_START)}`)
+    // No all-time count: it only reached back to June 1, so "all time" said less than it claimed
+    // (Mike, 2026-12-01).
+    setStat(panel, 'since', `since ${shortDate(LIFTING_RESTART)} (day ${dayNumber})`)
 
     renderCalendar({
       tab, start: LIFTING_START, markers: [LIFTING_START, LIFTING_RESTART],

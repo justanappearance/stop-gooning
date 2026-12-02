@@ -264,3 +264,10 @@
   Teaching it multi-series plus a legend would mean rebuilding Chart.js badly, and Mike asked for
   the old look specifically. Weight keeps renderChart.
 - Date: 2026-12-01
+
+## Lifting: "gym days all time" stat removed
+- Decision: dropped the fourth lifting tile and the "all time since Jun 1" note. Lifting now shows
+  workouts done, gym days and average, all since Nov 23.
+- Why: Mike, 2026-12-01: "all time" only went back to June 1, not his whole life, so it wasn't a
+  meaningful number.
+- Date: 2026-12-01
