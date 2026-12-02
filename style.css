@@ -130,7 +130,8 @@ h1 {
   margin-bottom: 0.6rem;
 }
 
-.range-tabs button {
+.range-tabs button,
+.history-toggle button {
   background: transparent;
   color: var(--text-muted);
   border: 1px solid var(--border);
@@ -142,6 +143,9 @@ h1 {
 }
 
 .range-tabs button.active { color: var(--bg); background: var(--text); border-color: var(--text); }
+
+.history-toggle { text-align: center; margin: -0.25rem 0 0.75rem; }
+.history-toggle[hidden] { display: none; }
 
 .stats-note {
   text-align: center;

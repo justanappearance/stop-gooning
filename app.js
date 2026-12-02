@@ -383,6 +383,7 @@ const PLATFORM_NAMES = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'You
 // every platform, from the daily counts the social media site's /api/collect stores.
 const posting = {
   hasChart: true,
+  fullHistory: false,
   load: () => fetchJSON('/api/posting', { posted: {}, followers: [] }),
   show(panel, { posted, followers }, tab) {
     const today = startOfToday()
@@ -406,8 +407,18 @@ const posting = {
       Object.entries(latest).map(([p, n]) => `${PLATFORM_NAMES[p] ?? p} ${n}`).join(' · '))
 
     const startStr = formatDate(POSTING_START)
+    // Same calendar as the other tabs by default; "show full history" reaches back to the first
+    // video (Mike, 2026-12-01: older posts hidden unless asked for).
     const firstPost = Object.keys(posted).sort()[0]
-    const historyStart = firstPost && parseDate(firstPost) < CALENDAR_START ? parseDate(firstPost) : CALENDAR_START
+    const hasOlder = Boolean(firstPost) && parseDate(firstPost) < CALENDAR_START
+    const historyStart = hasOlder && posting.fullHistory ? parseDate(firstPost) : CALENDAR_START
+    const toggle = panel.querySelector('.history-toggle button')
+    toggle.parentElement.hidden = !hasOlder
+    toggle.textContent = posting.fullHistory ? 'hide older posts' : 'show full history'
+    toggle.onclick = () => {
+      posting.fullHistory = !posting.fullHistory
+      posting.show(panel, { posted, followers }, tab)
+    }
     renderCalendar({
       tab, start: historyStart, firstMonth: historyStart, markers: [POSTING_START],
       cellClass(dateStr, isToday) {
@@ -499,7 +510,7 @@ const TITLES = {
   gooning: 'stop gooning',
   internet: 'quitting the internet',
   lifting: 'lifting tracker',
-  sax: 'sax practice',
+  sax: 'sax practice tracker',
   posting: 'posting every day',
   weight: 'weight tracker',
 }
