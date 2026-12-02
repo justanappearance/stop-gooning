@@ -241,3 +241,13 @@
 - If revisited: commit 74aab7d plus the function-limit fix after it have the working move; the
   env vars to recreate are listed in the entry above.
 - Date: 2026-12-01
+
+## Posting history hidden by default behind "show full history"
+- Decision: the posting calendar starts at CALENDAR_START like every other tab. A small pill
+  button under the legend ("show full history" / "hide older posts", same style as the chart
+  range buttons) switches it to start at the first video. It only shows when there are posts
+  before CALENDAR_START. The choice lasts until the page reloads.
+- Why: Mike, 2026-12-01, the same day the full history went in: he'd rather have the calendar
+  match the other tabs and keep the history one click away.
+- Also: the sax tab's title is now "sax practice tracker" (Mike's wording).
+- Date: 2026-12-01
