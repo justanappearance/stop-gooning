@@ -146,6 +146,9 @@ h1 {
 
 .history-toggle { text-align: center; margin: -0.25rem 0 0.75rem; }
 .history-toggle[hidden] { display: none; }
+/* The follower button now sits between the calendar and the chart, so it takes the chart's gap. */
+.followers-toggle { margin: 1.5rem 0 0.75rem; }
+.followers-toggle + .chart-wrap { margin-top: 0; }
 
 .stats-note {
   text-align: center;

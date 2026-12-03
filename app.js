@@ -377,6 +377,8 @@ const PLATFORM_NAMES = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'You
 // every platform, from the daily counts the social media site's /api/collect stores.
 const posting = {
   fullHistory: false,
+  // Mike would rather not see the follower chart by default (2026-12-03); a button shows it.
+  showFollowers: false,
   load: () => fetchJSON('/api/posting', { posted: {}, followers: [] }),
   show(panel, { posted, followers }, tab) {
     const today = startOfToday()
@@ -417,7 +419,18 @@ const posting = {
       },
     })
 
-    renderFollowerChart(followers)
+    const followersButton = document.querySelector('#followers-toggle button')
+    const showFollowerChart = () => {
+      followersButton.textContent = posting.showFollowers ? 'hide follower count' : 'show follower count'
+      document.getElementById('followers-block').hidden = !posting.showFollowers
+      // Drawn only once visible: Chart.js sizes itself from its container, which is 0x0 while hidden.
+      if (posting.showFollowers) renderFollowerChart(followers)
+    }
+    followersButton.onclick = () => {
+      posting.showFollowers = !posting.showFollowers
+      showFollowerChart()
+    }
+    showFollowerChart()
   },
 }
 
@@ -565,7 +578,8 @@ async function showTab() {
   document.getElementById('calendar').hidden = Boolean(tracker.chartOnly)
   document.getElementById('events-legend').hidden = Boolean(tracker.chartOnly)
   document.getElementById('chart-block').hidden = !tracker.hasChart
-  document.getElementById('followers-block').hidden = name !== 'posting'
+  document.getElementById('followers-toggle').hidden = name !== 'posting'
+  document.getElementById('followers-block').hidden = name !== 'posting' || !posting.showFollowers
   document.getElementById('chart-note').textContent = ''
 
   loads[name] ??= tracker.load()

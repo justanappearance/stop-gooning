@@ -277,3 +277,11 @@
   days-since-last-practice tiles and the "since Jun 1" note are gone.
 - Why: Mike, 2026-12-01: the others are unnecessary.
 - Date: 2026-12-01
+
+## Posting: follower chart hidden behind a button
+- Decision: the "Sub / Follower Count" chart is collapsed by default; a "show follower count"
+  button (same pill style as "show full history") expands it. Not remembered across visits.
+- Why: Mike, 2026-12-03: he'd rather not see it by default, only when he decides to.
+- Rejected: remembering the open/closed state in localStorage.
+- Why rejected: not asked for; default-hidden on every visit is what he described.
+- Date: 2026-12-03
