@@ -84,16 +84,13 @@
         <div class="stat"><span class="stat-number" data-stat="current-streak">—</span><span class="stat-label">day streak</span></div>
         <div class="stat"><span class="stat-number" data-stat="posted">—</span><span class="stat-label">days posted</span></div>
         <div class="stat"><span class="stat-number" data-stat="missed">—</span><span class="stat-label">days missed</span></div>
-        <div class="stat"><span class="stat-number" data-stat="followers">—</span><span class="stat-label">total followers</span></div>
       </div>
-      <p class="stats-note" data-stat="since"></p>
       <div class="legend">
         <span class="legend-item"><span class="dot start"></span> start date</span>
         <span class="legend-item"><span class="dot clean"></span> posted</span>
         <span class="legend-item"><span class="dot rest"></span> no post (before start)</span>
         <span class="legend-item"><span class="dot folded"></span> didn't post</span>
       </div>
-      <div class="history-toggle" hidden><button type="button"></button></div>
     </section>
 
     <section class="tab-panel" id="panel-weight" hidden>
@@ -108,6 +105,8 @@
     <div class="legend events-legend" id="events-legend">
       <span class="legend-item"><span class="dot event"></span> special event</span>
     </div>
+    <!-- Posting-only; lives below the shared special-event legend so that legend sits above it. -->
+    <div class="history-toggle" id="posting-history-toggle" hidden><button type="button"></button></div>
     <main class="calendar" id="calendar"></main>
     <div class="chart-block" id="chart-block" hidden>
       <div class="range-tabs" id="range-tabs"></div>

@@ -285,3 +285,14 @@
 - Rejected: remembering the open/closed state in localStorage.
 - Why rejected: not asked for; default-hidden on every visit is what he described.
 - Date: 2026-12-03
+
+## Posting: no follower numbers up top; history button below the event legend
+- Decision: removed the "total followers" stat and the "since Nov 24 · Instagram N · ..." line.
+  The tab keeps day streak / days posted / days missed. The "show full history" button moved out of
+  the posting panel to just below the shared special-event legend (`#posting-history-toggle`).
+- Why: Mike, 2026-12-03: he just wants to see whether he posted, not follower counts (no
+  show/hide for these, just gone; the chart still has its button). The legend reads better above
+  the button.
+- Rejected: moving the events legend into each panel.
+- Why rejected: it's shared by every tab; moving the one posting-only button is the smaller change.
+- Date: 2026-12-03

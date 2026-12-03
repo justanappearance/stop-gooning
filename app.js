@@ -369,12 +369,10 @@ const sax = {
 
 // ---- Posting ----
 
-const PLATFORM_NAMES = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', youtube2: 'YouTube 2' }
-
 // Green on a day Mike posted at least one video on Instagram; from POSTING_START on, red on a day
 // he didn't, since he's trying to post every day (Mike, 2026-12-01). Before it, a day without a
-// post is plain gray. Today stays blank until he posts. The chart is his total followers across
-// every platform, from the daily counts the social media site's /api/collect stores.
+// post is plain gray. Today stays blank until he posts. No follower numbers up top (Mike,
+// 2026-12-03: he just wants to see whether he posted); the per-platform chart sits behind a button.
 const posting = {
   fullHistory: false,
   // Mike would rather not see the follower chart by default (2026-12-03); a button shows it.
@@ -390,20 +388,13 @@ const posting = {
     setStat(panel, 'posted', stats.clean + (postedToday ? 1 : 0))
     setStat(panel, 'missed', stats.bad)
 
-    const latest = {}
-    for (const row of followers) latest[row.platform] = row.count
-    const total = Object.values(latest).reduce((a, b) => a + b, 0)
-    setStat(panel, 'followers', total || '—')
-    setStat(panel, 'since', `since ${shortDate(POSTING_START)} · ` +
-      Object.entries(latest).map(([p, n]) => `${PLATFORM_NAMES[p] ?? p} ${n}`).join(' · '))
-
     const startStr = formatDate(POSTING_START)
     // Same calendar as the other tabs by default; "show full history" reaches back to the first
     // video (Mike, 2026-12-01: older posts hidden unless asked for).
     const firstPost = Object.keys(posted).sort()[0]
     const hasOlder = Boolean(firstPost) && parseDate(firstPost) < CALENDAR_START
     const historyStart = hasOlder && posting.fullHistory ? parseDate(firstPost) : CALENDAR_START
-    const toggle = panel.querySelector('.history-toggle button')
+    const toggle = document.querySelector('#posting-history-toggle button')
     toggle.parentElement.hidden = !hasOlder
     toggle.textContent = posting.fullHistory ? 'hide older posts' : 'show full history'
     toggle.onclick = () => {
@@ -578,6 +569,7 @@ async function showTab() {
   document.getElementById('calendar').hidden = Boolean(tracker.chartOnly)
   document.getElementById('events-legend').hidden = Boolean(tracker.chartOnly)
   document.getElementById('chart-block').hidden = !tracker.hasChart
+  document.getElementById('posting-history-toggle').hidden = true // posting.show reveals it if needed
   document.getElementById('followers-toggle').hidden = name !== 'posting'
   document.getElementById('followers-block').hidden = name !== 'posting' || !posting.showFollowers
   document.getElementById('chart-note').textContent = ''
