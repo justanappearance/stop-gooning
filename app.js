@@ -552,7 +552,8 @@ const TITLES = {
   posting: 'posting every day',
   weight: 'weight tracker',
 }
-// Each tab's data is fetched once, on first view; switching back redraws from the cache.
+// Each tab's data is fetched once, on first view; switching back redraws from the cache. Coming
+// back to the browser tab after a while clears it (see the visibilitychange listener below).
 const loads = {}
 
 async function showTab() {
@@ -615,6 +616,17 @@ function showTooltip(text, box) {
 const calendarEl = document.getElementById('calendar')
 calendarEl.addEventListener('mouseover', e => hoverDay(e, true))
 calendarEl.addEventListener('mouseout', e => hoverDay(e, false))
+
+// A tab left open showed the data from when it was opened: Mike logged sax on the weekend in
+// Notion, came back to the open page and saw those days missing until he refreshed (2026-12-07).
+// Coming back to the page after a minute or more drops every tab's data and reloads the shown one.
+let loadedAt = Date.now()
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || Date.now() - loadedAt < 60_000) return
+  for (const name of Object.keys(loads)) delete loads[name]
+  loadedAt = Date.now()
+  showTab()
+})
 
 window.addEventListener('hashchange', showTab)
 showTab()

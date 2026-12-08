@@ -51,4 +51,7 @@ Deploys on push to `main`.
 - Before 2026-11-12 Mike only had the plain "Lifting" tag, so those days count as full workouts.
   Lifting stats count from 2026-11-23 (`LIFTING_RESTART`).
 - Notion rows without a Date are skipped, not guessed.
+- Data is fetched once per tab, then reused. Coming back to the browser tab after a minute or more
+  clears it and reloads (a page left open over the weekend hid newly logged sax days, 2026-12-07).
+  The API's own 10-minute CDN cache still applies on top.
 - quitting-the-internet.vercel.app/ redirects here (`#internet`); its repo still owns that /admin.
