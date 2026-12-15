@@ -314,3 +314,6 @@
 - Why rejected: percentages keep habits of different cadence (daily vs weekly) comparable; the
   data is already loaded by the other tabs, and Vercel Hobby caps functions at 12.
 - Date: 2026-12-15
+- Update 2026-12-15 (later, Mike): tab named "behavior score"; no text line under the numbers and no
+  color legend (greener = better is enough), no special events on this tab; the calendar shows
+  through January with the end date (Jan 13) marked in blue like the start ("start & end date").

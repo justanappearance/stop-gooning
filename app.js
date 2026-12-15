@@ -95,15 +95,18 @@ function eventTitle(e) {
 // the calendar stays put when switching tabs; `firstMonth` overrides that for a tab whose history
 // goes further back (posting - Mike, 2026-12-01: show every video back to his first).
 // `tipFor(dateStr)` optionally gives a day its own hover text (the score tab's per-habit breakdown).
-function renderCalendar({ tab, start, markers, cellClass, firstMonth = CALENDAR_START, end = null, tipFor = null }) {
+// `lastMonth` lets a tab show months still ahead (the score tab shows its whole run, end date included);
+// `showEvents: false` leaves special-event dots off.
+function renderCalendar({ tab, start, markers, cellClass, firstMonth = CALENDAR_START, lastMonth = null, end = null, tipFor = null, showEvents = true }) {
   const container = document.getElementById('calendar')
   const today = startOfToday()
   const todayStr = formatDate(today)
   const markerStrs = new Set(markers.map(formatDate))
-  const events = eventsFor(tab)
+  const events = showEvents ? eventsFor(tab) : []
+  const lastShown = lastMonth && lastMonth > today ? lastMonth : today
   container.innerHTML = ''
 
-  for (let first = new Date(firstMonth.getFullYear(), firstMonth.getMonth(), 1); first <= today;
+  for (let first = new Date(firstMonth.getFullYear(), firstMonth.getMonth(), 1); first <= lastShown;
        first = new Date(first.getFullYear(), first.getMonth() + 1, 1)) {
     const monthEl = document.createElement('div')
     monthEl.className = 'month'
@@ -564,6 +567,7 @@ function percent(share) {
 }
 
 const score = {
+  noEvents: true, // Mike, 2026-12-15: no special-event legend or dots on this tab
   // Reuses the other tabs' loads, so switching between tabs doesn't fetch anything twice.
   load: () => Promise.all(['gooning', 'lifting', 'sax', 'posting'].map(name => (loads[name] ??= TABS[name].load()))),
   show(panel, [gooningEntries, liftShares, saxDays, { posted }]) {
@@ -588,14 +592,11 @@ const score = {
       .filter(([date]) => parseDate(date) >= from && parseDate(date) <= to)
       .reduce((sum, [, share]) => sum + share, 0)
     let liftEarned = 0, liftPossible = 0
-    let thisWeek = null
     for (const week of scoreWeeks()) {
       const done = workoutsBetween(week.start, week.end)
       if (week.end < today) {
         liftEarned += Math.min(done, week.target)
         liftPossible += week.target
-      } else if (week.start <= today) {
-        thisWeek = { ...week, done }
       }
     }
 
@@ -612,18 +613,15 @@ const score = {
     setStat(panel, 'sax', percent(shares.sax))
     setStat(panel, 'posting', percent(shares.posting))
 
-    const dayNumber = Math.round((today - SCORE_START) / 864e5) + 1
-    const runNote = today > SCORE_END ? 'finished' : `day ${Math.max(dayNumber, 0)} of ${SCORE_DAYS}`
-    const weekNote = thisWeek
-      ? ` · this week: ${Number(thisWeek.done.toFixed(2))} / ${Number(thisWeek.target.toFixed(2))} workouts`
-      : ''
-    setStat(panel, 'since', `${shortDate(SCORE_START)} – ${shortDate(SCORE_END)} · ${runNote}${weekNote}`)
+    // No line of text under the numbers (Mike, 2026-12-15): the calendar shows the run's start and
+    // end, and how green it is shows how it's going.
 
     // Day colors show the three daily habits; lifting is weekly, so it's only in the hover text.
     const DAY_CLASS = ['folded', 'lift-2', 'lift-3', 'lift-4']
     const mark = ok => (ok ? '✓' : '✗')
     renderCalendar({
-      tab: 'score', start: SCORE_START, end: SCORE_END, firstMonth: SCORE_START, markers: [SCORE_START],
+      tab: 'score', start: SCORE_START, end: SCORE_END, firstMonth: SCORE_START, lastMonth: SCORE_END,
+      markers: [SCORE_START, SCORE_END], showEvents: false,
       cellClass(dateStr, isToday) {
         if (isToday) return null
         return DAY_CLASS[Object.values(habits(dateStr)).filter(Boolean).length]
@@ -681,7 +679,7 @@ async function showTab() {
     document.getElementById(`panel-${tab}`).hidden = tab !== name
   }
   document.getElementById('calendar').hidden = Boolean(tracker.chartOnly)
-  document.getElementById('events-legend').hidden = Boolean(tracker.chartOnly)
+  document.getElementById('events-legend').hidden = Boolean(tracker.chartOnly || tracker.noEvents)
   document.getElementById('chart-block').hidden = !tracker.hasChart
   document.getElementById('posting-history-toggle').hidden = true // posting.show reveals it if needed
   document.getElementById('followers-toggle').hidden = name !== 'posting'
