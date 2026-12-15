@@ -192,8 +192,9 @@ h1 {
 /* Stats */
 .stats {
   display: flex;
+  flex-wrap: wrap; /* the score tab has five numbers; on a phone they go to two rows */
   justify-content: center;
-  gap: 3rem;
+  gap: 1rem 3rem;
   margin-bottom: 1.5rem;
   flex-wrap: wrap;
 }

@@ -296,3 +296,21 @@
 - Rejected: moving the events legend into each panel.
 - Why rejected: it's shared by every tab; moving the one posting-only button is the smaller change.
 - Date: 2026-12-03
+
+## Behavior score tab
+- Decision: a "score" tab (last, on the right) for a 30-day run, Dec 15, 2026 - Jan 13, 2027. Four
+  habits weighted equally, each as the share of what was possible: no gooning (daily), sax
+  practice (daily), posting a video (daily), lifting (5 full workouts a week; partial workouts
+  count as their share; a week's extra workouts don't carry over; weeks run from the start date,
+  a Tuesday, and the last 2-day week's target is scaled to 5 x 2/7). Score = average of the four.
+  Only finished days count; a lifting week counts once it's over. Calendar colors days by how
+  many of the 3 daily habits were done; hover lists each habit plus that day's lifting.
+- Left out: internet (Mike: fine using it either way) and weight (waiting until his stomach
+  infection passes; he may add it in about a week). A coding tracker was considered and dropped
+  for now - he codes almost daily already.
+- Why: Mike, 2026-12-15: wants one end-of-day number for how close he's living to the person he
+  wants to become.
+- Rejected: points per day summed into a total; a new API route.
+- Why rejected: percentages keep habits of different cadence (daily vs weekly) comparable; the
+  data is already loaded by the other tabs, and Vercel Hobby caps functions at 12.
+- Date: 2026-12-15

@@ -12,6 +12,11 @@ const POSTING_START = new Date(2026, 10, 24) // November 24, 2026
 const LIFTING_START = new Date(2026, 5, 1) // June 1, 2026 - first "Lifting" tag in the Energy Tracker
 // Lifting stats count from here (Mike, 2026-12-01: a new start date).
 const LIFTING_RESTART = new Date(2026, 10, 23) // November 23, 2026
+// Behavior score: a 30-day run from Dec 15, 2026 (Mike, 2026-12-15).
+const SCORE_START = new Date(2026, 11, 15)
+const SCORE_DAYS = 30
+const SCORE_END = new Date(2026, 11, 15 + SCORE_DAYS - 1) // January 13, 2027
+const WORKOUTS_PER_WEEK = 5
 // One calendar is shared by every day-by-day tab and stays put when switching tabs (Mike,
 // 2026-11-12), so it spans from the earliest tracker's start; days before a tab's own start are blank.
 const CALENDAR_START = GOONING_START
@@ -89,7 +94,8 @@ function eventTitle(e) {
 // leave it blank. `markers` are the start dates drawn in blue. Months begin at CALENDAR_START so
 // the calendar stays put when switching tabs; `firstMonth` overrides that for a tab whose history
 // goes further back (posting - Mike, 2026-12-01: show every video back to his first).
-function renderCalendar({ tab, start, markers, cellClass, firstMonth = CALENDAR_START }) {
+// `tipFor(dateStr)` optionally gives a day its own hover text (the score tab's per-habit breakdown).
+function renderCalendar({ tab, start, markers, cellClass, firstMonth = CALENDAR_START, end = null, tipFor = null }) {
   const container = document.getElementById('calendar')
   const today = startOfToday()
   const todayStr = formatDate(today)
@@ -117,7 +123,7 @@ function renderCalendar({ tab, start, markers, cellClass, firstMonth = CALENDAR_
       const isToday = dateStr === todayStr
       const cell = document.createElement('div')
       cell.className = 'day-cell'
-      const status = date < start || date > today ? null : cellClass(dateStr, isToday)
+      const status = date < start || date > today || (end && date > end) ? null : cellClass(dateStr, isToday)
       cell.classList.add(...(status || 'empty').split(' '))
       if (isToday) cell.classList.add('today')
       if (markerStrs.has(dateStr)) cell.classList.add('start')
@@ -128,6 +134,8 @@ function renderCalendar({ tab, start, markers, cellClass, firstMonth = CALENDAR_
         cell.dataset.event = EVENTS.indexOf(event)
         cell.dataset.tip = eventTitle(event)
       }
+      const ownTip = status && tipFor && tipFor(dateStr)
+      if (ownTip) cell.dataset.tip = cell.dataset.tip ? `${ownTip} · ${cell.dataset.tip}` : ownTip
       if (cell.classList.contains('injury')) cell.dataset.tip = cell.dataset.tip ? `injury · ${cell.dataset.tip}` : 'injury'
       cell.innerHTML = `<span class="day-number">${day}</span>`
       gridEl.appendChild(cell)
@@ -529,6 +537,107 @@ const weight = {
   },
 }
 
+// ---- Behavior score ----
+
+// One number for how well Mike kept his habits over SCORE_DAYS days from SCORE_START (Mike,
+// 2026-12-15). Four habits, weighted equally, each as a share of what was possible:
+// - no gooning, sax practice and posting a video: every day.
+// - lifting: WORKOUTS_PER_WEEK full workouts per week, weeks counted from SCORE_START (a Tuesday);
+//   partial workouts count as their share, and extra workouts don't carry over to another week.
+//   The last week is only 2 days long, so its target is scaled down to match.
+// Internet and weight are left out on purpose: he's fine using the internet, and weight waits
+// until his stomach infection has passed (he may add it later).
+// Only finished days count (today is still pending), and a lifting week counts once it's over, so
+// the score never drops for a workout he can still do this week.
+function scoreWeeks() {
+  const weeks = []
+  for (let start = new Date(SCORE_START); start <= SCORE_END; start = daysBefore(start, -7)) {
+    const end = daysBefore(start, -6) > SCORE_END ? new Date(SCORE_END) : daysBefore(start, -6)
+    const days = Math.round((end - start) / 864e5) + 1
+    weeks.push({ start, end, days, target: (WORKOUTS_PER_WEEK * days) / 7 })
+  }
+  return weeks
+}
+
+function percent(share) {
+  return share === null ? '—' : `${Math.round(share * 100)}%`
+}
+
+const score = {
+  // Reuses the other tabs' loads, so switching between tabs doesn't fetch anything twice.
+  load: () => Promise.all(['gooning', 'lifting', 'sax', 'posting'].map(name => (loads[name] ??= TABS[name].load()))),
+  show(panel, [gooningEntries, liftShares, saxDays, { posted }]) {
+    const today = startOfToday()
+    const gooned = new Set(gooningEntries.filter(e => e.folded).map(e => e.date))
+    const practiced = new Set(saxDays)
+    const habits = dateStr => ({
+      gooning: !gooned.has(dateStr), sax: practiced.has(dateStr), posting: Boolean(posted[dateStr]),
+    })
+
+    // Finished days in the run.
+    const lastDay = daysBefore(today, 1) < SCORE_END ? daysBefore(today, 1) : SCORE_END
+    const counts = { gooning: 0, sax: 0, posting: 0 }
+    let daysDone = 0
+    for (const d = new Date(SCORE_START); d <= lastDay; d.setDate(d.getDate() + 1)) {
+      daysDone++
+      const done = habits(formatDate(d))
+      for (const name of Object.keys(counts)) if (done[name]) counts[name]++
+    }
+
+    const workoutsBetween = (from, to) => Object.entries(liftShares)
+      .filter(([date]) => parseDate(date) >= from && parseDate(date) <= to)
+      .reduce((sum, [, share]) => sum + share, 0)
+    let liftEarned = 0, liftPossible = 0
+    let thisWeek = null
+    for (const week of scoreWeeks()) {
+      const done = workoutsBetween(week.start, week.end)
+      if (week.end < today) {
+        liftEarned += Math.min(done, week.target)
+        liftPossible += week.target
+      } else if (week.start <= today) {
+        thisWeek = { ...week, done }
+      }
+    }
+
+    const shares = {
+      gooning: daysDone ? counts.gooning / daysDone : null,
+      sax: daysDone ? counts.sax / daysDone : null,
+      posting: daysDone ? counts.posting / daysDone : null,
+      lifting: liftPossible ? liftEarned / liftPossible : null,
+    }
+    const counted = Object.values(shares).filter(v => v !== null)
+    setStat(panel, 'score', counted.length ? percent(counted.reduce((a, b) => a + b, 0) / counted.length) : '—')
+    setStat(panel, 'gooning', percent(shares.gooning))
+    setStat(panel, 'lifting', percent(shares.lifting))
+    setStat(panel, 'sax', percent(shares.sax))
+    setStat(panel, 'posting', percent(shares.posting))
+
+    const dayNumber = Math.round((today - SCORE_START) / 864e5) + 1
+    const runNote = today > SCORE_END ? 'finished' : `day ${Math.max(dayNumber, 0)} of ${SCORE_DAYS}`
+    const weekNote = thisWeek
+      ? ` · this week: ${Number(thisWeek.done.toFixed(2))} / ${Number(thisWeek.target.toFixed(2))} workouts`
+      : ''
+    setStat(panel, 'since', `${shortDate(SCORE_START)} – ${shortDate(SCORE_END)} · ${runNote}${weekNote}`)
+
+    // Day colors show the three daily habits; lifting is weekly, so it's only in the hover text.
+    const DAY_CLASS = ['folded', 'lift-2', 'lift-3', 'lift-4']
+    const mark = ok => (ok ? '✓' : '✗')
+    renderCalendar({
+      tab: 'score', start: SCORE_START, end: SCORE_END, firstMonth: SCORE_START, markers: [SCORE_START],
+      cellClass(dateStr, isToday) {
+        if (isToday) return null
+        return DAY_CLASS[Object.values(habits(dateStr)).filter(Boolean).length]
+      },
+      tipFor(dateStr) {
+        const done = habits(dateStr)
+        const share = liftShares[dateStr]
+        const lift = share ? ` · lifted ${{ 0.25: '¼', 0.5: '½', 0.75: '¾', 1: 'full' }[share] ?? share}` : ''
+        return `no gooning ${mark(done.gooning)} · sax ${mark(done.sax)} · posted ${mark(done.posting)}${lift}`
+      },
+    })
+  },
+}
+
 // ---- Tabs ----
 
 const TABS = {
@@ -544,6 +653,7 @@ const TABS = {
   sax,
   posting,
   weight,
+  score,
 }
 // Page heading and browser-tab title per tab (Mike, 2026-11-16).
 const TITLES = {
@@ -553,6 +663,7 @@ const TITLES = {
   sax: 'sax practice tracker',
   posting: 'posting every day',
   weight: 'weight tracker',
+  score: 'behavior score',
 }
 // Each tab's data is fetched once, on first view; switching back redraws from the cache. Coming
 // back to the browser tab after a while clears it (see the visibilitychange listener below).

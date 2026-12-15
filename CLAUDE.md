@@ -3,12 +3,13 @@
 ## What it does
 Mike's combined tracker site (stop-gooning.vercel.app) with six tabs: gooning (since May 6, 2026),
 internet (since June 30, 2026), lifting (how much of his workout he did each day), sax (days he
-practiced saxophone), posting (days he posted a video on Instagram, plus total followers) and weight. All of
+practiced saxophone), posting (days he posted a video on Instagram, plus total followers), weight, and score
+(a behavior score over a 30-day run from Dec 15, 2026, built from the gooning, lifting, sax and posting data). All of
 it comes from what he logs in Notion; the page is public.
 
 ## Architecture
 Static `index.html`/`app.js`/`style.css` plus Vercel serverless functions in `api/`. Tabs are
-`#gooning`, `#internet`, `#lifting`, `#sax`, `#posting`, `#weight`; each fetches its data the first time it's shown.
+`#gooning`, `#internet`, `#lifting`, `#sax`, `#posting`, `#weight`, `#score`; each fetches its data the first time it's shown.
 One calendar (from May 2026) stays in place across gooning/internet/lifting and only its colors
 change; weight shows just its chart. Weight and posting share one line chart with All/1M/3M/1Y buttons; lifting and sax are calendar only.
 `EVENTS` in `app.js` marks trips (dates from Mike's footage\personal folders) and the July lifting
@@ -38,7 +39,13 @@ Deploys on push to `main`.
 - `api/log.js` + `admin.html`/`admin.js` - password-gated manual gooning log (`ADMIN_PASSWORD`).
   The internet one still lives at quitting-the-internet.vercel.app/admin.
 
+- The score tab has no API route of its own: it reuses the gooning/lifting/sax/posting loads
+  (`loads` cache) and computes everything in `app.js` (`score`, `scoreWeeks`).
+
 ## Known gotchas
+- Behavior score counts only finished days (today is pending) and a lifting week only once it's
+  over, so mid-week it never dips for workouts still to come. Weeks run Tuesday-Monday from
+  SCORE_START; the run's last week is 2 days, so its target is 5 x 2/7 workouts.
 - Vercel Hobby allows 12 functions per deployment; `api/` has 9. Over the limit the deploy just
   fails (the site keeps serving the previous one), so count before adding a route.
 - The posting tab depends on days-until-i-make-one-dollar-on-social-media, which stays deployed:
