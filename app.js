@@ -24,6 +24,8 @@ const EVENTS = [
   { label: 'Yellowstone', start: '2026-05-22', end: '2026-05-25' },
   { label: "Cheef's Wedding", start: '2026-06-10', end: '2026-06-14' },
   { label: "Tam's Engagement", start: '2026-09-26', end: '2026-09-27' },
+  // Mike, 2026-12-14: explains his off days that week; lowercase with "?" is his wording, as he's unsure.
+  { label: 'stomach infection?', start: '2026-12-09', end: '2026-12-13' },
 ]
 
 // Chart time frames; "all" starts at the chart's own first day.
