@@ -143,7 +143,6 @@ h1 {
 }
 
 .range-tabs button.active { color: var(--bg); background: var(--text); border-color: var(--text); }
-.range-hint { color: var(--text-muted); font-size: 0.75rem; align-self: center; margin-right: 0.3rem; }
 /* Drag-to-zoom on the weight chart: a crosshair says the chart can be dragged. */
 svg.selectable { cursor: crosshair; user-select: none; }
 .drag-select { fill: rgba(255, 255, 255, 0.12); stroke: rgba(255, 255, 255, 0.5); stroke-width: 1; pointer-events: none; }
@@ -191,7 +190,10 @@ svg.selectable { cursor: crosshair; user-select: none; }
 .chart .injury-line { stroke: var(--red); stroke-width: 2; }
 .chart .hover-dot { fill: var(--green); stroke: var(--bg); stroke-width: 2; pointer-events: none; }
 .chart .hover-dot.trend-dot { fill: var(--text); }
-.chart-note { color: var(--text-muted); font-size: 0.8rem; text-align: right; margin-top: -0.9rem; }
+/* Under the chart: how to use it on the left (weight only), the legend on the right. */
+.chart-notes { display: flex; justify-content: space-between; gap: 1rem; margin-top: -0.9rem; }
+.chart-hint, .chart-note { color: var(--text-muted); font-size: 0.8rem; margin-top: 0; }
+.chart-note { text-align: right; margin-left: auto; }
 
 /* Stats */
 .stats {

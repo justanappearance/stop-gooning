@@ -14,7 +14,8 @@ Static `index.html`/`app.js`/`style.css` plus Vercel serverless functions in `ap
 `#gooning`, `#internet`, `#lifting`, `#sax`, `#posting`, `#weight`, `#score`; each fetches its data the first time it's shown.
 One calendar (from May 2026) stays in place across gooning/internet/lifting and only its colors
 change; weight shows just its chart (no numbers up top). `renderChart` draws the weight line chart: drag across it to
-zoom into a date range (y axis refits), "All" resets. Posting draws its own chart; lifting and sax are calendar only.
+zoom into a date range (y axis refits), "All" resets, Ctrl+Z steps back (`weightRangeHistory`); the hint
+sits under the chart on the left (`#chart-hint`), the legend on the right. Posting draws its own chart; lifting and sax are calendar only.
 `EVENTS` in `app.js` marks trips (dates from Mike's footage\personal folders) and the July lifting
 injury with colored dots and legend entries.
 - Gooning and internet are stored in Supabase (REST, no client library), in the project shared with

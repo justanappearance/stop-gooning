@@ -291,20 +291,31 @@ function rollingAverage(points, days) {
 // Mike picks the range by dragging across the chart (Mike, 2026-12-19: for his videos he wants to
 // show exactly the stretch where his weight changed, so the fixed 1M/3M/1Y buttons went). "All" goes
 // back to the full history. The choice is kept while the page is open, so a data reload keeps it.
+// Ctrl+Z steps back through earlier ranges, "All" included (Mike, 2026-12-19).
 let weightRange = null // null = all, else { from, to }
-function renderRangeControls(draw) {
-  const container = document.getElementById('range-tabs')
-  container.innerHTML = `<span class="range-hint">drag across the graph to zoom in</span>` +
-    `<button type="button" class="${weightRange ? '' : 'active'}">All</button>`
-  container.querySelector('button').onclick = () => {
-    weightRange = null
-    renderRangeControls(draw)
-  }
-  draw(weightRange, range => {
-    weightRange = range
-    renderRangeControls(draw)
-  })
+const weightRangeHistory = []
+let redrawWeight = null
+function setWeightRange(range) {
+  if (range === weightRange) return
+  weightRangeHistory.push(weightRange)
+  weightRange = range
+  redrawWeight()
 }
+function renderRangeControls(draw) {
+  redrawWeight = () => renderRangeControls(draw)
+  const container = document.getElementById('range-tabs')
+  container.innerHTML = `<button type="button" class="${weightRange ? '' : 'active'}">All</button>`
+  container.querySelector('button').onclick = () => setWeightRange(null)
+  document.getElementById('chart-hint').textContent = 'drag across the graph to zoom in · Ctrl+Z to go back'
+  draw(weightRange, setWeightRange)
+}
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z' || e.shiftKey) return
+  if (document.getElementById('panel-weight').hidden || !weightRangeHistory.length) return
+  e.preventDefault()
+  weightRange = weightRangeHistory.pop()
+  redrawWeight()
+})
 
 // ---- Clean/bad trackers (gooning, internet) ----
 
@@ -709,6 +720,7 @@ async function showTab() {
   document.getElementById('followers-toggle').hidden = name !== 'posting'
   document.getElementById('followers-block').hidden = name !== 'posting' || !posting.showFollowers
   document.getElementById('chart-note').textContent = ''
+  document.getElementById('chart-hint').textContent = ''
 
   loads[name] ??= tracker.load()
   const data = await loads[name]

@@ -326,3 +326,9 @@
 - Why rejected: Mike said the drag can replace them; date fields are slower than dragging and look worse in a recording.
 - Details: a drag under 2 days or ~6 px counts as a click; the date range shows while dragging and hides on release so it isn't left in a recording. Mouse only (the page is recorded on the PC).
 - Date: 2026-12-19
+
+## Weight chart: Ctrl+Z steps back through zooms; hint moved under the chart - 2026-12-19
+- Decision: Ctrl+Z on the weight tab goes back to the previous range (each drag and each "All" click is a step). The "drag across the graph to zoom in · Ctrl+Z to go back" hint sits under the chart on the left, opposite the legend; "All" stays top right.
+- Why: Mike, 2026-12-19, after trying the drag: "could CtrlZ go back" and "put that in the bottom left corner of the graph... the all position is completely fine".
+- Rejected: a "Back" button next to All.
+- Why rejected: Mike asked for Ctrl+Z; a button would also show in his recordings.
