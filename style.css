@@ -143,6 +143,10 @@ h1 {
 }
 
 .range-tabs button.active { color: var(--bg); background: var(--text); border-color: var(--text); }
+.range-hint { color: var(--text-muted); font-size: 0.75rem; align-self: center; margin-right: 0.3rem; }
+/* Drag-to-zoom on the weight chart: a crosshair says the chart can be dragged. */
+svg.selectable { cursor: crosshair; user-select: none; }
+.drag-select { fill: rgba(255, 255, 255, 0.12); stroke: rgba(255, 255, 255, 0.5); stroke-width: 1; pointer-events: none; }
 
 .history-toggle { text-align: center; margin: -0.25rem 0 0.75rem; }
 .history-toggle[hidden] { display: none; }

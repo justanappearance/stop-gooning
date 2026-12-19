@@ -1,5 +1,7 @@
 # stop-gooning
 
+Last trimmed: 2026-12-19
+
 ## What it does
 Mike's combined tracker site (stop-gooning.vercel.app) with six tabs: gooning (since May 6, 2026),
 internet (since June 30, 2026), lifting (how much of his workout he did each day), sax (days he
@@ -11,7 +13,8 @@ it comes from what he logs in Notion; the page is public.
 Static `index.html`/`app.js`/`style.css` plus Vercel serverless functions in `api/`. Tabs are
 `#gooning`, `#internet`, `#lifting`, `#sax`, `#posting`, `#weight`, `#score`; each fetches its data the first time it's shown.
 One calendar (from May 2026) stays in place across gooning/internet/lifting and only its colors
-change; weight shows just its chart. Weight and posting share one line chart with All/1M/3M/1Y buttons; lifting and sax are calendar only.
+change; weight shows just its chart (no numbers up top). `renderChart` draws the weight line chart: drag across it to
+zoom into a date range (y axis refits), "All" resets. Posting draws its own chart; lifting and sax are calendar only.
 `EVENTS` in `app.js` marks trips (dates from Mike's footage\personal folders) and the July lifting
 injury with colored dots and legend entries.
 - Gooning and internet are stored in Supabase (REST, no client library), in the project shared with

@@ -34,7 +34,6 @@ const EVENTS = [
 ]
 
 // Chart time frames; "all" starts at the chart's own first day.
-const RANGES = [['All', null], ['1M', 30], ['3M', 91], ['1Y', 365]]
 
 function formatDate(d) {
   const y = d.getFullYear()
@@ -150,13 +149,14 @@ function renderCalendar({ tab, start, markers, cellClass, firstMonth = CALENDAR_
 
 // ---- Chart ----
 
-// One SVG line chart over [from, today]. points: [{ date: Date, value }]; `trend` (same shape,
+// One SVG line chart over [from, to] (to defaults to today). points: [{ date: Date, value }]; `trend` (same shape,
 // optional) is drawn as a solid line over the faint day-to-day one. Bars were dropped with the
 // lifting and sax graphs (Mike, 2026-12-01).
 // `events` are shaded as bands and `injuries` (date strings) drawn as red lines; hovering names them.
-function renderChart({ points, from, yMin, yMax, formatY, trend = [], events = [], injuries = [] }) {
+// With `onSelect`, dragging across the chart picks a range and calls onSelect(from, to).
+function renderChart({ points, from, to = startOfToday(), yMin, yMax, formatY, trend = [], events = [], injuries = [], onSelect }) {
   const W = 900, H = 260, left = 44, right = 12, top = 12, bottom = 28
-  const last = startOfToday()
+  const last = to
   const span = Math.max(1, Math.round((last - from) / 864e5))
   const x = d => left + ((d - from) / 864e5 / span) * (W - left - right)
   const y = v => top + (1 - (v - yMin) / (yMax - yMin)) * (H - top - bottom)
@@ -166,30 +166,34 @@ function renderChart({ points, from, yMin, yMax, formatY, trend = [], events = [
     parts.push(`<line class="grid" x1="${left}" x2="${W - right}" y1="${y(tick)}" y2="${y(tick)}"/>`)
     parts.push(`<text class="axis" x="${left - 6}" y="${y(tick) + 4}" text-anchor="end">${formatY(tick)}</text>`)
   }
-  // Weekly date labels for short ranges, month names for long ones.
+  // Weekly date labels for short ranges (every few days for a range under 3 weeks), month names for long ones.
   if (span <= 100) {
-    for (let d = new Date(from); d <= last; d.setDate(d.getDate() + 7)) {
-      parts.push(`<text class="axis" x="${x(d)}" y="${H - 8}" text-anchor="middle">${shortDate(d)}</text>`)
+    const step = span < 21 ? Math.max(1, Math.ceil(span / 7)) : 7
+    for (let d = new Date(from); d <= last; d.setDate(d.getDate() + step)) {
+      // A label at the right edge would be cut off; right-align it instead.
+      const anchor = x(d) > W - right - 25 ? 'end' : 'middle'
+      parts.push(`<text class="axis" x="${anchor === 'end' ? W - right : x(d)}" y="${H - 8}" text-anchor="${anchor}">${shortDate(d)}</text>`)
     }
   } else {
     for (let m = new Date(from.getFullYear(), from.getMonth() + 1, 1); m <= last; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) {
       parts.push(`<text class="axis" x="${x(m)}" y="${H - 8}" text-anchor="middle">${MONTH_NAMES[m.getMonth()].slice(0, 3)}</text>`)
     }
   }
-  const fromStr = formatDate(from)
-  const shownEvents = events.filter(e => e.end >= fromStr)
+  const fromStr = formatDate(from), toStr = formatDate(last)
+  const shownEvents = events.filter(e => e.end >= fromStr && e.start <= toStr)
   for (const e of shownEvents) {
     const start = parseDate(e.start < fromStr ? fromStr : e.start)
-    const end = parseDate(e.end)
+    const end = parseDate(e.end > toStr ? toStr : e.end)
     end.setDate(end.getDate() + 1) // shade through the end of the last day
+    if (end > last) end.setTime(last.getTime()) // the chart's last day is its right edge
     parts.push(`<rect class="event-band" x="${x(start)}" y="${top}" width="${Math.max(2, x(end) - x(start))}" height="${H - top - bottom}"/>`)
   }
-  for (const day of injuries.filter(d => d >= fromStr)) {
+  for (const day of injuries.filter(d => d >= fromStr && d <= toStr)) {
     parts.push(`<line class="injury-line" x1="${x(parseDate(day))}" x2="${x(parseDate(day))}" y1="${top}" y2="${H - bottom}"/>`)
   }
-  const visible = points.filter(p => p.date >= from)
+  const visible = points.filter(p => p.date >= from && p.date <= last)
   parts.push(`<polyline class="line${trend.length ? ' faint' : ''}" points="${visible.map(p => `${x(p.date)},${y(p.value)}`).join(' ')}"/>`)
-  const trendVisible = trend.filter(p => p.date >= from)
+  const trendVisible = trend.filter(p => p.date >= from && p.date <= last)
   if (trendVisible.length) {
     parts.push(`<polyline class="trend" points="${trendVisible.map(p => `${x(p.date)},${y(p.value)}`).join(' ')}"/>`)
   }
@@ -197,6 +201,7 @@ function renderChart({ points, from, yMin, yMax, formatY, trend = [], events = [
     parts.push(`<circle class="point" cx="${x(p.date)}" cy="${y(p.value)}" r="3"/>`)
   }
   parts.push('<circle class="hover-dot" r="5" visibility="hidden"/><circle class="hover-dot trend-dot" r="5" visibility="hidden"/>')
+  parts.push(`<rect class="drag-select" y="${top}" height="${H - top - bottom}" visibility="hidden"/>`)
   const chart = document.getElementById('chart')
   chart.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img">${parts.join('')}</svg>`
 
@@ -205,9 +210,46 @@ function renderChart({ points, from, yMin, yMax, formatY, trend = [], events = [
   const svg = chart.querySelector('svg')
   const [dot, trendDot] = svg.querySelectorAll('.hover-dot')
   const trendByTime = new Map(trend.map(p => [p.date.getTime(), p.value]))
+  const toSvg = e => new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse())
+  const plotX = sx => Math.min(W - right, Math.max(left, sx))
+  // The day at an x position, rounded to the nearest whole day.
+  const dayAt = sx => daysBefore(from, -Math.round(((plotX(sx) - left) / (W - left - right)) * span))
+  const selectRect = svg.querySelector('.drag-select')
+  let dragStart = null
+  if (onSelect) {
+    svg.classList.add('selectable')
+    svg.onmousedown = e => {
+      if (e.button !== 0) return
+      e.preventDefault() // no text selection while dragging
+      dragStart = plotX(toSvg(e).x)
+      const stop = up => {
+        window.removeEventListener('mouseup', stop)
+        const end = plotX(toSvg(up).x)
+        const start = dragStart
+        dragStart = null
+        selectRect.setAttribute('visibility', 'hidden')
+        tooltip.hidden = true
+        const a = dayAt(Math.min(start, end)), b = dayAt(Math.max(start, end))
+        // A click or a tiny drag isn't a selection; a range needs at least 2 days.
+        if (Math.abs(end - start) >= 6 && b - a >= 2 * 864e5) onSelect(a, b)
+      }
+      window.addEventListener('mouseup', stop)
+    }
+  }
   svg.onmousemove = e => {
     if (!visible.length) return
-    const at = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse())
+    const at = toSvg(e)
+    if (dragStart !== null) {
+      const x1 = plotX(at.x)
+      selectRect.setAttribute('x', Math.min(dragStart, x1))
+      selectRect.setAttribute('width', Math.abs(x1 - dragStart))
+      selectRect.setAttribute('visibility', 'visible')
+      dot.setAttribute('visibility', 'hidden')
+      trendDot.setAttribute('visibility', 'hidden')
+      const a = dayAt(Math.min(dragStart, x1)), b = dayAt(Math.max(dragStart, x1))
+      showTooltip(`${shortDate(a)} – ${shortDate(b)}`, selectRect.getBoundingClientRect())
+      return
+    }
     const near = visible.reduce((best, p) => Math.abs(x(p.date) - at.x) < Math.abs(x(best.date) - at.x) ? p : best)
     const avg = trendByTime.get(near.date.getTime())
     dot.setAttribute('cx', x(near.date))
@@ -246,26 +288,22 @@ function rollingAverage(points, days) {
   })
 }
 
-// Range buttons above the chart; draw(from) redraws it for the chosen time frame. Each chart keeps
-// its own choice. Weight opens on All.
-const selectedRange = { weight: 'All' }
-function renderRangeTabs(chart, firstDay, draw) {
+// Mike picks the range by dragging across the chart (Mike, 2026-12-19: for his videos he wants to
+// show exactly the stretch where his weight changed, so the fixed 1M/3M/1Y buttons went). "All" goes
+// back to the full history. The choice is kept while the page is open, so a data reload keeps it.
+let weightRange = null // null = all, else { from, to }
+function renderRangeControls(draw) {
   const container = document.getElementById('range-tabs')
-  const today = startOfToday()
-  const fromFor = name => {
-    const days = RANGES.find(([n]) => n === name)[1]
-    return days === null ? firstDay : daysBefore(today, days - 1)
+  container.innerHTML = `<span class="range-hint">drag across the graph to zoom in</span>` +
+    `<button type="button" class="${weightRange ? '' : 'active'}">All</button>`
+  container.querySelector('button').onclick = () => {
+    weightRange = null
+    renderRangeControls(draw)
   }
-  container.innerHTML = RANGES.map(([name]) =>
-    `<button type="button" data-range="${name}" class="${name === selectedRange[chart] ? 'active' : ''}">${name}</button>`).join('')
-  container.onclick = e => {
-    const name = e.target.dataset.range
-    if (!name) return
-    selectedRange[chart] = name
-    for (const b of container.children) b.classList.toggle('active', b.dataset.range === name)
-    draw(fromFor(name))
-  }
-  draw(fromFor(selectedRange[chart]))
+  draw(weightRange, range => {
+    weightRange = range
+    renderRangeControls(draw)
+  })
 }
 
 // ---- Clean/bad trackers (gooning, internet) ----
@@ -498,12 +536,6 @@ function renderFollowerChart(followers) {
 
 // ---- Weight ----
 
-function signed(n) {
-  if (n === null) return '—'
-  const rounded = Number(n.toFixed(1))
-  return rounded > 0 ? `+${rounded}` : `${rounded}`
-}
-
 const weight = {
   chartOnly: true,
   hasChart: true,
@@ -514,27 +546,19 @@ const weight = {
       return
     }
     const points = raw.map(p => ({ date: parseDate(p.date), value: p.weight }))
-    const latest = points[points.length - 1]
-    // Change against the most recent weigh-in at least N days before the latest one.
-    const changeOver = days => {
-      const earlier = points.filter(p => p.date <= daysBefore(latest.date, days)).pop()
-      return earlier ? latest.value - earlier.value : null
-    }
-    setStat(panel, 'current', latest.value)
-    setStat(panel, 'week', signed(changeOver(7)))
-    setStat(panel, 'month', signed(changeOver(30)))
-    setStat(panel, 'entries', points.length)
-
     const trend = rollingAverage(points, 7)
     document.getElementById('chart-note').textContent =
       'dots: weigh-ins · line: 7-day average · shaded: special events · red line: injury'
-    renderRangeTabs('weight', points[0].date, from => {
-      const values = points.filter(p => p.date >= from).map(p => p.value)
-      if (!values.length) values.push(latest.value)
+    renderRangeControls((range, onSelect) => {
+      const from = range ? range.from : points[0].date
+      const to = range ? range.to : startOfToday()
+      const values = points.filter(p => p.date >= from && p.date <= to).map(p => p.value)
+      if (!values.length) values.push(points[points.length - 1].value)
       renderChart({
-        points, from, trend, events: eventsFor('weight'), injuries: INJURY_DAYS,
+        points, from, to, trend, events: eventsFor('weight'), injuries: INJURY_DAYS,
         yMin: Math.floor(Math.min(...values) - 1), yMax: Math.ceil(Math.max(...values) + 1),
         formatY: v => `${Number(v.toFixed(1))}`,
+        onSelect: (a, b) => onSelect({ from: a, to: b }),
       })
     })
   },

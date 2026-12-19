@@ -91,6 +91,7 @@
 - Date: 2026-11-12
 
 ## Chart range buttons: All first; weight opens on All, lifting on 1M
+- SUPERSEDED 2026-12-19 by "Weight chart: drag to pick a range" (end of file).
 - Decision: buttons read All, 1M, 3M, 1Y on both charts; each chart remembers its own choice.
 - Why: Mike, 2026-11-12: the full weight history is the view he cares about most. Lifting stays on
   the past month, as he asked earlier.
@@ -317,3 +318,11 @@
 - Update 2026-12-15 (later, Mike): tab named "behavior score"; no text line under the numbers and no
   color legend (greener = better is enough), no special events on this tab; the calendar shows
   through January with the end date (Jan 13) marked in blue like the start ("start & end date").
+
+## Weight chart: drag to pick a range instead of 1M/3M/1Y; no numbers up top
+- Decision: dragging across the weight chart zooms it to that date range, with the y axis fitted to the weigh-ins in it; an "All" button goes back to the full history. The range is kept while the page is open (`weightRange`). The four weight numbers above the chart (latest, vs 7 days, vs 30 days, weigh-ins) are gone.
+- Why: Mike, 2026-12-19, making a video about struggling to gain weight (about 195 in early November, down to 188): he wants to show exactly the stretch where it changed, which fixed 1M/3M/1Y windows don't line up with. "You could delete all the numbers at the top... even the latest is not all that relevant."
+- Rejected: keeping the 1M/3M/1Y buttons next to the drag; start/end date fields.
+- Why rejected: Mike said the drag can replace them; date fields are slower than dragging and look worse in a recording.
+- Details: a drag under 2 days or ~6 px counts as a click; the date range shows while dragging and hides on release so it isn't left in a recording. Mouse only (the page is recorded on the PC).
+- Date: 2026-12-19
